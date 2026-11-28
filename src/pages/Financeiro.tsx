@@ -1393,6 +1393,16 @@ export default function Financeiro() {
   ] = useState(diaFim(hoje));
 
   const [
+    valorRecebidoFechamento,
+    setValorRecebidoFechamento,
+  ] = useState("");
+
+  const [
+    descontoEmpresaFechamento,
+    setDescontoEmpresaFechamento,
+  ] = useState("");
+
+  const [
     empresaSelecionada,
     setEmpresaSelecionada,
   ] = useState<AnyDoc | null>(null);
@@ -1763,6 +1773,15 @@ export default function Financeiro() {
     });
     setMostrarSenha(false);
   }, [empresaSelecionada?.id]);
+
+  useEffect(() => {
+    setValorRecebidoFechamento("");
+    setDescontoEmpresaFechamento("");
+  }, [
+    empresaSelecionada?.id,
+    dataInicioFechamento.getTime(),
+    dataFimFechamento.getTime(),
+  ]);
 
   function usuarioEncontrado(
     id: string
@@ -2650,6 +2669,7 @@ export default function Financeiro() {
     let totalRepasseML = 0;
     let totalRepasseShopee = 0;
     let totalRepasseAvulso = 0;
+    let totalEntreguesValor = 0;
 
     const codigosRepasse =
       new Set<string>();
@@ -2708,6 +2728,11 @@ export default function Financeiro() {
             pacote.plataforma
         );
 
+      totalEntreguesValor += valorEmpresa(
+        empresa,
+        tipo
+      );
+
       const repasse =
         valorUsuario(
           usuario,
@@ -2749,6 +2774,7 @@ export default function Financeiro() {
 
       totalReceber,
       totalEntregues: codigosRepasse.size,
+      totalEntreguesValor,
       totalRepasse,
       totalRepasseML,
       totalRepasseShopee,
@@ -2809,6 +2835,75 @@ export default function Financeiro() {
       dataInicioFechamento,
       dataFimFechamento,
     ]);
+
+  const transportadoraFechamento = useMemo(() => {
+    if (!empresaSelecionada) return null;
+
+    const transportadora =
+      transportadoraDaEmpresa(empresaSelecionada);
+
+    return {
+      ...transportadora,
+      debitos: calcularGastosTransportadora(
+        transportadora.id,
+        transportadora.nome,
+        diaInicio(dataInicioFechamento),
+        diaFim(dataFimFechamento)
+      ),
+    };
+  }, [
+    empresaSelecionada,
+    coletas,
+    pacotes,
+    gastos,
+    dataInicioFechamento,
+    dataFimFechamento,
+  ]);
+
+  const debitosTransportadorasFechamento = useMemo(() => {
+    const mapa = new Map<
+      string,
+      { id: string; nome: string; empresas: string[] }
+    >();
+
+    empresas.forEach((empresa) => {
+      const transportadora = transportadoraDaEmpresa(empresa);
+      const chave =
+        normalizar(transportadora.id || transportadora.nome) ||
+        "sem_transportadora";
+      const grupo = mapa.get(chave) || {
+        id: transportadora.id,
+        nome: transportadora.nome,
+        empresas: [],
+      };
+      grupo.empresas.push(
+        String(empresa.nome || empresa.razaoSocial || empresa.id)
+      );
+      mapa.set(chave, grupo);
+    });
+
+    const inicio = diaInicio(dataInicioFechamento);
+    const fim = diaFim(dataFimFechamento);
+
+    return Array.from(mapa.values())
+      .map((transportadora) => ({
+        ...transportadora,
+        debitos: calcularGastosTransportadora(
+          transportadora.id,
+          transportadora.nome,
+          inicio,
+          fim
+        ),
+      }))
+      .sort((a, b) => b.debitos - a.debitos);
+  }, [
+    empresas,
+    coletas,
+    pacotes,
+    gastos,
+    dataInicioFechamento,
+    dataFimFechamento,
+  ]);
 
   function transportadoraDaEmpresa(empresa: AnyDoc) {
     const pastas = Array.isArray(empresa.pastas)
@@ -3609,6 +3704,19 @@ export default function Financeiro() {
     const dados =
       empresaCalculada;
 
+    const valorRecebido =
+      valorRecebidoFechamento.trim() === ""
+        ? null
+        : n(valorRecebidoFechamento);
+    const descontoEmpresa =
+      n(descontoEmpresaFechamento);
+    const totalLiquidoPrevisto =
+      dados.totalReceber - descontoEmpresa;
+    const diferencaRecebido =
+      valorRecebido === null
+        ? null
+        : valorRecebido - totalLiquidoPrevisto;
+
     const confirmar =
       window.confirm(
         `Confirmar fechamento?\n\nEmpresa: ${dados.empresaNome}\nPeríodo: ${dataInicioFechamento.toLocaleDateString(
@@ -3621,6 +3729,12 @@ export default function Financeiro() {
           dados.totalRepasse
         )}\nLucro: ${br(
           dados.lucro
+        )}\n\nValor recebido: ${
+          valorRecebido === null ? "não informado" : br(valorRecebido)
+        }\nDesconto da empresa: ${br(
+          descontoEmpresa
+        )}\nDébitos da transportadora: ${br(
+          transportadoraFechamento?.debitos || 0
         )}`
       );
 
@@ -3692,6 +3806,29 @@ export default function Financeiro() {
 
           lucro:
             dados.lucro,
+
+          totalEntregues:
+            dados.totalEntregues,
+
+          totalEntreguesValor:
+            dados.totalEntreguesValor,
+
+          transportadoraId:
+            transportadoraFechamento?.id || "",
+
+          transportadoraNome:
+            transportadoraFechamento?.nome || "",
+
+          debitosTransportadora:
+            transportadoraFechamento?.debitos || 0,
+
+          valorRecebido,
+
+          descontoEmpresa,
+
+          totalLiquidoPrevisto,
+
+          diferencaRecebido,
 
           prevQtdML:
             anterior?.qtdML || 0,
@@ -6295,37 +6432,304 @@ export default function Financeiro() {
                       )}
                     />
 
-                    <button
-                      onClick={
-                        confirmarFechamento
-                      }
-                      disabled={
-                        confirmandoFechamento
-                      }
+                    <section
                       style={{
-                        width: "100%",
                         marginTop: 24,
-                        height: 52,
-                        border: 0,
-                        borderRadius: 10,
-                        background:
-                          "#16a34a",
-                        color: "#fff",
-                        fontWeight: 900,
-                        cursor:
-                          confirmandoFechamento
-                            ? "wait"
-                            : "pointer",
-                        opacity:
-                          confirmandoFechamento
-                            ? 0.7
-                            : 1,
+                        padding: 18,
+                        border: "1px solid #d6b55b",
+                        borderRadius: 12,
+                        background: "#fffdf7",
                       }}
                     >
-                      {confirmandoFechamento
-                        ? "SALVANDO..."
-                        : "CONFIRMAR FECHAMENTO"}
-                    </button>
+                      <TituloSecao>
+                        CONFERÊNCIA DO FECHAMENTO
+                      </TituloSecao>
+                      <p style={{ color: "#64748b", marginTop: -4 }}>
+                        Informe o valor que entrou na conta e os descontos
+                        aplicados pela empresa. Esses valores serão salvos no
+                        histórico quando confirmar o fechamento.
+                      </p>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns:
+                            "repeat(auto-fit,minmax(min(220px,100%),1fr))",
+                          gap: 12,
+                          margin: "16px 0",
+                        }}
+                      >
+                        {[
+                          {
+                            label: "A receber",
+                            value: br(empresaCalculada.totalReceber),
+                          },
+                          {
+                            label: "Repasse",
+                            value: br(empresaCalculada.totalRepasse),
+                          },
+                          {
+                            label: "Lucro bruto",
+                            value: br(empresaCalculada.lucro),
+                          },
+                          {
+                            label: "Valor dos pacotes ENTREGUES",
+                            value: br(empresaCalculada.totalEntreguesValor),
+                          },
+                          {
+                            label: "Débitos da transportadora",
+                            value: br(transportadoraFechamento?.debitos || 0),
+                          },
+                        ].map((item) => (
+                          <div
+                            key={item.label}
+                            style={{
+                              padding: 13,
+                              border: "1px solid #e5e7eb",
+                              borderRadius: 10,
+                              background: "#fff",
+                            }}
+                          >
+                            <small style={{ color: "#64748b" }}>
+                              {item.label}
+                            </small>
+                            <strong
+                              style={{
+                                display: "block",
+                                marginTop: 5,
+                                color: "#18212e",
+                                fontSize: 17,
+                              }}
+                            >
+                              {item.value}
+                            </strong>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns:
+                            "repeat(auto-fit,minmax(min(220px,100%),1fr))",
+                          gap: 12,
+                        }}
+                      >
+                        <label>
+                          <span className="field-label">
+                            VALOR REALMENTE RECEBIDO (R$)
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={valorRecebidoFechamento}
+                            onChange={(event) =>
+                              setValorRecebidoFechamento(event.target.value)
+                            }
+                            placeholder="Informe o valor recebido"
+                            style={{ ...campoStyle, width: "100%" }}
+                          />
+                        </label>
+                        <label>
+                          <span className="field-label">
+                            DESCONTO APLICADO PELA EMPRESA (R$)
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={descontoEmpresaFechamento}
+                            onChange={(event) =>
+                              setDescontoEmpresaFechamento(event.target.value)
+                            }
+                            placeholder="Se não houve, deixe em branco"
+                            style={{ ...campoStyle, width: "100%" }}
+                          />
+                        </label>
+                      </div>
+
+                      <div
+                        style={{
+                          marginTop: 16,
+                          padding: 15,
+                          borderRadius: 10,
+                          background: "#f8fafc",
+                          border: "1px solid #e2e8f0",
+                        }}
+                      >
+                        <Linha
+                          label="A receber após o desconto informado"
+                          valor={br(
+                            empresaCalculada.totalReceber -
+                              n(descontoEmpresaFechamento)
+                          )}
+                        />
+                        <Linha
+                          label="Valor recebido"
+                          valor={
+                            valorRecebidoFechamento.trim() === ""
+                              ? "Ainda não informado"
+                              : br(n(valorRecebidoFechamento))
+                          }
+                        />
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 12,
+                            marginTop: 10,
+                            paddingTop: 10,
+                            borderTop: "1px solid #e2e8f0",
+                            fontWeight: 800,
+                          }}
+                        >
+                          <span>Diferença da conferência</span>
+                          <strong
+                            style={{
+                              color:
+                                valorRecebidoFechamento.trim() === ""
+                                  ? "#64748b"
+                                  : n(valorRecebidoFechamento) -
+                                      (empresaCalculada.totalReceber -
+                                        n(descontoEmpresaFechamento)) >=
+                                    0
+                                  ? "#15803d"
+                                  : "#dc2626",
+                            }}
+                          >
+                            {valorRecebidoFechamento.trim() === ""
+                              ? "Informe o valor recebido"
+                              : br(
+                                  n(valorRecebidoFechamento) -
+                                    (empresaCalculada.totalReceber -
+                                      n(descontoEmpresaFechamento))
+                                )}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          marginTop: 18,
+                          overflowX: "auto",
+                        }}
+                      >
+                        <b>
+                          Débitos por transportadora — todas as empresas
+                        </b>
+                        <small
+                          style={{
+                            display: "block",
+                            color: "#64748b",
+                            margin: "4px 0 10px",
+                          }}
+                        >
+                          Valores dos gastos cadastrados para o período deste
+                          fechamento, agrupados por transportadora.
+                        </small>
+                        {debitosTransportadorasFechamento.length ? (
+                          <table
+                            style={{
+                              width: "100%",
+                              borderCollapse: "collapse",
+                              minWidth: 380,
+                            }}
+                          >
+                            <thead>
+                              <tr>
+                                <th
+                                  style={{
+                                    textAlign: "left",
+                                    padding: 9,
+                                    borderBottom: "1px solid #e2e8f0",
+                                  }}
+                                >
+                                  Transportadora
+                                </th>
+                                <th
+                                  style={{
+                                    textAlign: "center",
+                                    padding: 9,
+                                    borderBottom: "1px solid #e2e8f0",
+                                  }}
+                                >
+                                  Empresas
+                                </th>
+                                <th
+                                  style={{
+                                    textAlign: "right",
+                                    padding: 9,
+                                    borderBottom: "1px solid #e2e8f0",
+                                  }}
+                                >
+                                  Débitos
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {debitosTransportadorasFechamento.map((item) => (
+                                <tr key={item.id || item.nome}>
+                                  <td
+                                    style={{
+                                      padding: 9,
+                                      borderBottom: "1px solid #f1f5f9",
+                                    }}
+                                  >
+                                    {item.nome}
+                                  </td>
+                                  <td
+                                    style={{
+                                      textAlign: "center",
+                                      padding: 9,
+                                      borderBottom: "1px solid #f1f5f9",
+                                    }}
+                                  >
+                                    {item.empresas.length}
+                                  </td>
+                                  <td
+                                    style={{
+                                      textAlign: "right",
+                                      padding: 9,
+                                      borderBottom: "1px solid #f1f5f9",
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    {br(item.debitos)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        ) : (
+                          <p style={{ color: "#64748b" }}>
+                            Nenhuma transportadora cadastrada para comparar.
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        onClick={confirmarFechamento}
+                        disabled={confirmandoFechamento}
+                        style={{
+                          width: "100%",
+                          marginTop: 22,
+                          height: 52,
+                          border: 0,
+                          borderRadius: 10,
+                          background: "#16a34a",
+                          color: "#fff",
+                          fontWeight: 900,
+                          cursor: confirmandoFechamento ? "wait" : "pointer",
+                          opacity: confirmandoFechamento ? 0.7 : 1,
+                        }}
+                      >
+                        {confirmandoFechamento
+                          ? "SALVANDO..."
+                          : "CONFIRMAR FECHAMENTO"}
+                      </button>
+                    </section>
                   </section>
                 </>
               )}
@@ -6519,6 +6923,65 @@ export default function Financeiro() {
                                   n(h.lucro)
                                 )}
                               />
+
+                              {h.totalEntregues != null && (
+                                <Linha
+                                  label="Pacotes entregues"
+                                  valor={String(
+                                    inteiro(h.totalEntregues)
+                                  )}
+                                />
+                              )}
+
+                              {h.totalEntreguesValor != null && (
+                                <Linha
+                                  label="Valor dos pacotes entregues"
+                                  valor={br(
+                                    n(h.totalEntreguesValor)
+                                  )}
+                                />
+                              )}
+
+                              {h.debitosTransportadora != null && (
+                                <Linha
+                                  label={`Débitos da transportadora${
+                                    h.transportadoraNome
+                                      ? ` (${h.transportadoraNome})`
+                                      : ""
+                                  }`}
+                                  valor={br(
+                                    n(h.debitosTransportadora)
+                                  )}
+                                />
+                              )}
+
+                              {h.valorRecebido != null && (
+                                <Linha
+                                  label="Valor realmente recebido"
+                                  valor={br(n(h.valorRecebido))}
+                                />
+                              )}
+
+                              {h.descontoEmpresa != null && (
+                                <Linha
+                                  label="Desconto aplicado pela empresa"
+                                  valor={br(n(h.descontoEmpresa))}
+                                />
+                              )}
+
+                              {h.totalLiquidoPrevisto != null && (
+                                <Linha
+                                  label="Previsto após desconto"
+                                  valor={br(n(h.totalLiquidoPrevisto))}
+                                />
+                              )}
+
+                              {h.diferencaRecebido != null && (
+                                <Linha
+                                  label="Diferença da conferência"
+                                  valor={br(n(h.diferencaRecebido))}
+                                />
+                              )}
 
                               <Linha
                                 label="Data do fechamento"

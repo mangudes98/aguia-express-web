@@ -2844,7 +2844,7 @@ export default function Financeiro() {
 
     return {
       ...transportadora,
-      debitos: calcularGastosTransportadora(
+      debitos: calcularDebitosLancadosTransportadora(
         transportadora.id,
         transportadora.nome,
         diaInicio(dataInicioFechamento),
@@ -2855,7 +2855,7 @@ export default function Financeiro() {
     empresaSelecionada,
     coletas,
     pacotes,
-    gastos,
+    ganhos,
     dataInicioFechamento,
     dataFimFechamento,
   ]);
@@ -2888,7 +2888,7 @@ export default function Financeiro() {
     return Array.from(mapa.values())
       .map((transportadora) => ({
         ...transportadora,
-        debitos: calcularGastosTransportadora(
+        debitos: calcularDebitosLancadosTransportadora(
           transportadora.id,
           transportadora.nome,
           inicio,
@@ -2900,7 +2900,7 @@ export default function Financeiro() {
     empresas,
     coletas,
     pacotes,
-    gastos,
+    ganhos,
     dataInicioFechamento,
     dataFimFechamento,
   ]);
@@ -3015,6 +3015,37 @@ export default function Financeiro() {
           total + gastoNoPeriodo(gasto, inicio, fim),
         0
       );
+  }
+
+  function calcularDebitosLancadosTransportadora(
+    transportadoraId: string,
+    transportadoraNome: string,
+    inicio: Date,
+    fim: Date
+  ) {
+    return ganhos
+      .filter((ganho) => {
+        const tipo = normalizar(ganho.tipo)
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        if (tipo !== "debito") return false;
+
+        const dataDebito = data(
+          ganho.data || ganho.dataCriacao || ganho.createdAt
+        );
+        if (!dentroPeriodo(dataDebito, inicio, fim)) return false;
+
+        const idLancado = String(ganho.transportadoraId || "").trim();
+        if (idLancado) {
+          return normalizar(idLancado) === normalizar(transportadoraId);
+        }
+
+        const nomeLancado = String(
+          ganho.transportadoraNome || ganho.transportadora || ""
+        ).trim();
+        return normalizar(nomeLancado) === normalizar(transportadoraNome);
+      })
+      .reduce((total, ganho) => total + n(ganho.valor), 0);
   }
 
   const transportadorasResumo = useMemo(() => {
@@ -3733,7 +3764,7 @@ export default function Financeiro() {
           valorRecebido === null ? "não informado" : br(valorRecebido)
         }\nDesconto da empresa: ${br(
           descontoEmpresa
-        )}\nDébitos da transportadora: ${br(
+        )}\nDébitos lançados pela transportadora: ${br(
           transportadoraFechamento?.debitos || 0
         )}`
       );
@@ -6477,7 +6508,7 @@ export default function Financeiro() {
                             value: br(empresaCalculada.totalEntreguesValor),
                           },
                           {
-                            label: "Débitos da transportadora",
+                            label: "Débitos lançados pela transportadora",
                             value: br(transportadoraFechamento?.debitos || 0),
                           },
                         ].map((item) => (
@@ -6617,7 +6648,7 @@ export default function Financeiro() {
                         }}
                       >
                         <b>
-                          Débitos por transportadora — todas as empresas
+                          Débitos lançados por transportadora
                         </b>
                         <small
                           style={{
@@ -6626,8 +6657,8 @@ export default function Financeiro() {
                             margin: "4px 0 10px",
                           }}
                         >
-                          Valores dos gastos cadastrados para o período deste
-                          fechamento, agrupados por transportadora.
+                          Soma dos lançamentos do tipo débito registrados para
+                          o período, agrupados por transportadora.
                         </small>
                         {debitosTransportadorasFechamento.length ? (
                           <table
@@ -6944,7 +6975,7 @@ export default function Financeiro() {
 
                               {h.debitosTransportadora != null && (
                                 <Linha
-                                  label={`Débitos da transportadora${
+                                  label={`Débitos lançados pela transportadora${
                                     h.transportadoraNome
                                       ? ` (${h.transportadoraNome})`
                                       : ""

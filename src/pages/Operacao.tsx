@@ -1,6 +1,6 @@
 // ARQUIVO: src/pages/Operacao.tsx
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   collection,
   doc,
@@ -303,6 +303,19 @@ function valorQr(p: any) {
   }
 
   return String(p.codigo || p.id || "");
+}
+
+function escapeHtml(value: unknown) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
 }
 
 function corStatus(status: string) {
@@ -1288,6 +1301,10 @@ export default function Operacao() {
     useState<string | null>(null);
   const [pacoteComprovante, setPacoteComprovante] =
     useState<any | null>(null);
+  const [preparandoPdf, setPreparandoPdf] = useState(false);
+  const janelaPdfRef = useRef<Window | null>(null);
+  const pacotesPdfRef = useRef<any[]>([]);
+  const tituloPdfRef = useRef("");
 
   useEffect(() => {
     let cancelarPacotes: (() => void) | undefined;
@@ -1567,6 +1584,124 @@ export default function Operacao() {
   }, [base, usuariosMap]);
 
   const pacoteQr = baseQr[indiceQr];
+
+  function baixarQrDoUsuario() {
+    if (usuarioFiltro === "TODOS") {
+      alert("Selecione um usuário no filtro antes de gerar o PDF.");
+      return;
+    }
+    if (baseQr.length === 0) {
+      alert("Não há QR para exportar com os filtros atuais.");
+      return;
+    }
+
+    const janela = window.open("", "_blank");
+    if (!janela) {
+      alert("Permita a abertura de janelas para gerar o PDF.");
+      return;
+    }
+
+    janela.document.write(
+      "<!doctype html><html><head><title>Preparando PDF</title></head>" +
+        "<body style='font:16px Arial;padding:24px'>Preparando os QR...</body></html>",
+    );
+    janela.document.close();
+    janelaPdfRef.current = janela;
+    pacotesPdfRef.current = [...baseQr];
+    tituloPdfRef.current = nomeUsuario(baseQr[0], usuariosMap);
+    setPreparandoPdf(true);
+  }
+
+  useEffect(() => {
+    if (!preparandoPdf) return;
+
+    const janela = janelaPdfRef.current;
+    const container = document.getElementById("operacao-pdf-qr-render");
+    const pacotes = pacotesPdfRef.current;
+    if (!janela || janela.closed || !container || !pacotes.length) {
+      setPreparandoPdf(false);
+      return;
+    }
+
+    const svgs = Array.from(container.querySelectorAll("svg"));
+    if (svgs.length !== pacotes.length) return;
+
+    const cards = pacotes
+      .map((pacote, index) => {
+        const svg = svgs[index].outerHTML;
+        return `
+          <article class="qr-card">
+            <div class="qr-image">${svg}</div>
+            <div class="qr-info">
+              <h2>${escapeHtml(codigoPacote(pacote))}</h2>
+              <p><strong>Empresa:</strong> ${escapeHtml(pacote.empresa || "—")}</p>
+              <p><strong>Tipo:</strong> ${escapeHtml(nomeTipo(pacote.tipo))}</p>
+              <p><strong>Status:</strong> ${escapeHtml(pacote.status || "—")}</p>
+            </div>
+          </article>`;
+      })
+      .join("");
+
+    const tituloUsuario = escapeHtml(tituloPdfRef.current);
+    const tituloDocumento = `QR ${tituloUsuario} ${ini} a ${fim}`;
+    const html = `<!doctype html>
+      <html lang="pt-BR">
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>${escapeHtml(tituloDocumento)}</title>
+          <style>
+            @page { size: A4; margin: 10mm; }
+            * { box-sizing: border-box; }
+            body { margin: 0; color: #111827; font: 11px Arial, sans-serif; }
+            header { display: flex; justify-content: space-between; gap: 12px; align-items: end;
+              padding-bottom: 8px; margin-bottom: 8px; border-bottom: 2px solid #c9a227; }
+            h1 { margin: 0; font-size: 17px; }
+            header p { margin: 4px 0 0; color: #475569; font-size: 10px; }
+            .total { text-align: right; white-space: nowrap; font-weight: 700; }
+            .qr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5mm; }
+            .qr-card { min-width: 0; min-height: 58mm; padding: 3mm; display: flex;
+              align-items: center; gap: 3mm; border: 1px solid #cbd5e1; border-radius: 3mm;
+              break-inside: avoid; page-break-inside: avoid; }
+            .qr-image { width: 44mm; height: 44mm; flex: 0 0 44mm; }
+            .qr-image svg { display: block; width: 100%; height: 100%; }
+            .qr-info { min-width: 0; overflow-wrap: anywhere; }
+            .qr-info h2 { margin: 0 0 5px; font-size: 13px; }
+            .qr-info p { margin: 3px 0; line-height: 1.25; }
+            @media screen {
+              body { max-width: 210mm; margin: 16px auto; padding: 10mm; }
+              .qr-card { margin-bottom: 8px; }
+            }
+          </style>
+        </head>
+        <body>
+          <header>
+            <div>
+              <h1>Águia Express — QR da Operação</h1>
+              <p>Usuário: ${tituloUsuario} · Período: ${escapeHtml(ini)} a ${escapeHtml(fim)}</p>
+            </div>
+            <div class="total">${pacotes.length} pacote(s)</div>
+          </header>
+          <main class="qr-grid">${cards}</main>
+        </body>
+      </html>`;
+
+    janela.document.open();
+    janela.document.write(html);
+    janela.document.close();
+    janela.document.title = tituloDocumento;
+    janela.onafterprint = () => {
+      if (!janela.closed) janela.close();
+      janelaPdfRef.current = null;
+      setPreparandoPdf(false);
+    };
+    window.setTimeout(() => {
+      if (!janela.closed) {
+        janela.focus();
+        janela.print();
+      }
+    }, 500);
+  }, [preparandoPdf, ini, fim]);
 
   function toggleStatus(status: StatusPacote) {
     setStatusFiltros((atual) =>
@@ -1952,29 +2087,66 @@ export default function Operacao() {
                       CONFIRMAÇÃO
                     </span>
 
-                    <select
-                      value={confirmacaoFiltro}
-                      onChange={(e) => {
-                        setConfirmacaoFiltro(
-                          e.target.value as
-                            | "TODOS"
-                            | "CONFIRMADOS"
-                            | "NAO_CONFIRMADOS"
-                        );
-                        setIndiceQr(0);
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "stretch",
+                        flexWrap: "wrap",
+                        gap: 8,
                       }}
-                      style={{ width: "100%" }}
                     >
-                      <option value="TODOS">
-                        Todos
-                      </option>
-                      <option value="CONFIRMADOS">
-                        Confirmados
-                      </option>
-                      <option value="NAO_CONFIRMADOS">
-                        Não confirmados
-                      </option>
-                    </select>
+                      <select
+                        value={confirmacaoFiltro}
+                        onChange={(e) => {
+                          setConfirmacaoFiltro(
+                            e.target.value as
+                              | "TODOS"
+                              | "CONFIRMADOS"
+                              | "NAO_CONFIRMADOS"
+                          );
+                          setIndiceQr(0);
+                        }}
+                        style={{
+                          width: "100%",
+                          minWidth: 0,
+                          flex: "1 1 120px",
+                        }}
+                      >
+                        <option value="TODOS">
+                          Todos
+                        </option>
+                        <option value="CONFIRMADOS">
+                          Confirmados
+                        </option>
+                        <option value="NAO_CONFIRMADOS">
+                          Não confirmados
+                        </option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={baixarQrDoUsuario}
+                        disabled={preparandoPdf}
+                        title={
+                          usuarioFiltro === "TODOS"
+                            ? "Selecione um usuário no filtro para gerar o PDF"
+                            : `Gerar PDF com ${baseQr.length} QR do usuário filtrado`
+                        }
+                        style={{
+                          ...botao,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flex: "0 0 auto",
+                          gap: 6,
+                          padding: "8px 10px",
+                          whiteSpace: "nowrap",
+                          opacity: preparandoPdf ? 0.65 : 1,
+                        }}
+                      >
+                        <QrCode size={15} />
+                        {preparandoPdf ? "GERANDO..." : "PDF DOS QR"}
+                      </button>
+                    </div>
                   </label>
                 )}
               </div>
@@ -2021,6 +2193,31 @@ export default function Operacao() {
               </div>
             </div>
           )}
+          </div>
+        )}
+
+        {preparandoPdf && (
+          <div
+            id="operacao-pdf-qr-render"
+            aria-hidden="true"
+            style={{
+              position: "fixed",
+              left: -10000,
+              top: 0,
+              width: 1,
+              height: 1,
+              overflow: "hidden",
+            }}
+          >
+            {baseQr.map((pacote, index) => (
+              <QRCodeSVG
+                key={`${pacote.id || codigoPacote(pacote)}-${index}`}
+                value={valorQr(pacote)}
+                size={240}
+                level="H"
+                includeMargin
+              />
+            ))}
           </div>
         )}
 

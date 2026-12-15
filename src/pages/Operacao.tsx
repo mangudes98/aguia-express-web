@@ -61,10 +61,6 @@ const STATUS_FILTRO: {
   { status: "CANCELADO", label: "CANCELADO", color: "#dc2626" },
 ];
 
-const INTERVALOS_TROCA_QR = [
-  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 45, 60,
-];
-
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 const OPERACAO_CSS = `
@@ -1306,7 +1302,7 @@ export default function Operacao() {
   const [trocaAutomaticaQr, setTrocaAutomaticaQr] =
     useState(false);
   const [intervaloTrocaQr, setIntervaloTrocaQr] =
-    useState(2);
+    useState("2");
   const [salvando, setSalvando] =
     useState<string | null>(null);
   const [pacoteComprovante, setPacoteComprovante] =
@@ -1594,6 +1590,13 @@ export default function Operacao() {
   }, [base, usuariosMap]);
 
   const pacoteQr = baseQr[indiceQr];
+  const intervaloTrocaQrSegundos = Number(
+    intervaloTrocaQr.trim().replace(",", "."),
+  );
+  const intervaloTrocaQrValido =
+    Number.isFinite(intervaloTrocaQrSegundos) &&
+    intervaloTrocaQrSegundos >= 0.1 &&
+    intervaloTrocaQrSegundos <= 3600;
 
   useEffect(() => {
     if (baseQr.length < 2 && trocaAutomaticaQr) {
@@ -1614,10 +1617,17 @@ export default function Operacao() {
   }, [visualizacao, trocaAutomaticaQr]);
 
   useEffect(() => {
+    if (trocaAutomaticaQr && !intervaloTrocaQrValido) {
+      setTrocaAutomaticaQr(false);
+    }
+  }, [trocaAutomaticaQr, intervaloTrocaQrValido]);
+
+  useEffect(() => {
     if (
       !trocaAutomaticaQr ||
       visualizacao !== "QR" ||
-      baseQr.length < 2
+      baseQr.length < 2 ||
+      !intervaloTrocaQrValido
     ) {
       return;
     }
@@ -1631,7 +1641,7 @@ export default function Operacao() {
       setIndiceQr((atual) =>
         Math.min(atual + 1, baseQr.length - 1),
       );
-    }, intervaloTrocaQr * 1000);
+    }, Math.round(intervaloTrocaQrSegundos * 1000));
 
     return () => window.clearTimeout(timer);
   }, [
@@ -1639,7 +1649,8 @@ export default function Operacao() {
     visualizacao,
     baseQr.length,
     indiceQr,
-    intervaloTrocaQr,
+    intervaloTrocaQrSegundos,
+    intervaloTrocaQrValido,
   ]);
 
   function baixarQrDoUsuario() {
@@ -2736,14 +2747,20 @@ export default function Operacao() {
                             return;
                           }
 
-                          if (baseQr.length < 2) return;
+                          if (
+                            baseQr.length < 2 ||
+                            !intervaloTrocaQrValido
+                          ) return;
 
                           if (indiceQr >= baseQr.length - 1) {
                             setIndiceQr(0);
                           }
                           setTrocaAutomaticaQr(true);
                         }}
-                        disabled={baseQr.length < 2}
+                        disabled={
+                          baseQr.length < 2 ||
+                          !intervaloTrocaQrValido
+                        }
                         style={{
                           ...botao,
                           background: trocaAutomaticaQr
@@ -2777,17 +2794,21 @@ export default function Operacao() {
                         }}
                       >
                         A cada
-                        <select
+                        <input
                           id="intervalo-troca-qr"
-                          data-testid="select-qr-interval"
-                          aria-label="Intervalo da troca automática de QR"
+                          data-testid="input-qr-interval"
+                          aria-label="Intervalo da troca automática de QR em segundos"
+                          type="text"
+                          inputMode="decimal"
+                          placeholder="2"
                           value={intervaloTrocaQr}
                           onChange={(event) =>
-                            setIntervaloTrocaQr(
-                              Number(event.target.value),
-                            )
+                            setIntervaloTrocaQr(event.target.value)
                           }
+                          aria-invalid={!intervaloTrocaQrValido}
+                          title="Digite de 0,1 até 3600 segundos. Você pode usar vírgula ou ponto."
                           style={{
+                            width: 84,
                             minHeight: 40,
                             padding: "7px 10px",
                             border: "1px solid #cbd5e1",
@@ -2796,17 +2817,21 @@ export default function Operacao() {
                             color: "#111827",
                             fontWeight: 700,
                           }}
-                        >
-                          {INTERVALOS_TROCA_QR.map((segundos) => (
-                            <option
-                              key={segundos}
-                              value={segundos}
-                            >
-                              {segundos} {segundos === 1 ? "segundo" : "segundos"}
-                            </option>
-                          ))}
-                        </select>
+                        />
+                        segundos
                       </label>
+                      {!intervaloTrocaQrValido && (
+                        <span
+                          role="alert"
+                          style={{
+                            fontSize: 11,
+                            color: "#b91c1c",
+                            fontWeight: 700,
+                          }}
+                        >
+                          Digite de 0,1 a 3600 segundos.
+                        </span>
+                      )}
                       <span
                         data-testid="status-qr-autoplay"
                         aria-live="polite"
@@ -2819,7 +2844,7 @@ export default function Operacao() {
                         }}
                       >
                         {trocaAutomaticaQr
-                          ? `Automática ativa · ${intervaloTrocaQr}s`
+                          ? `Automática ativa · ${intervaloTrocaQrSegundos.toLocaleString("pt-BR")}s`
                           : indiceQr >= baseQr.length - 1 &&
                               baseQr.length > 1
                             ? "Fim da lista · inicie para recomeçar"

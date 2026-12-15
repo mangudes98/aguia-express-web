@@ -1,10 +1,8 @@
-Águia Express Web — troca automática dos QR Codes da Operação
+Ajuste da troca automática de QR na Operação Web
 
-Copie src/pages/Operacao.tsx deste ZIP para o mesmo caminho no projeto Web do
-Águia Express, substituindo o arquivo atual.
+Arquivo para substituir:
+src/pages/Operacao.tsx
 
-Na tela Operação > LISTA QR, os controles adicionados permitem iniciar/pausar
-a troca automática, escolher intervalos de 1 a 10 segundos ou 15, 20, 30, 45
-e 60 segundos, e continuar avançando/voltando manualmente com ANTERIOR e
-PRÓXIMO. A troca pausa no último QR; ao iniciar novamente, volta ao primeiro.
-Nenhum dado, conteúdo ou geração do QR foi alterado.
+O intervalo agora é digitado manualmente em segundos. Aceita ponto ou vírgula decimal, como 1.5, 1,5, 1.87 ou 1,80. O valor válido vai de 0,1 a 3600 segundos; o temporizador usa precisão de milissegundos.
+
+O restante do comportamento foi mantido: iniciar/pausar a troca, navegação anterior/próximo e parada ao chegar ao último QR.

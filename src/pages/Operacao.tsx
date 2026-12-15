@@ -21,7 +21,9 @@ import {
   ChevronRight,
   History,
   MapPin,
+  Pause,
   Package,
+  Play,
   QrCode,
   Search,
   SlidersHorizontal,
@@ -57,6 +59,10 @@ const STATUS_FILTRO: {
   { status: "AUSENTE", label: "AUSENTE", color: "#ef4444" },
   { status: "DEVOLVIDO", label: "DEVOLVIDO", color: "#6b7280" },
   { status: "CANCELADO", label: "CANCELADO", color: "#dc2626" },
+];
+
+const INTERVALOS_TROCA_QR = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30, 45, 60,
 ];
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -1297,6 +1303,10 @@ export default function Operacao() {
     useState<Visualizacao>("QR");
 
   const [indiceQr, setIndiceQr] = useState(0);
+  const [trocaAutomaticaQr, setTrocaAutomaticaQr] =
+    useState(false);
+  const [intervaloTrocaQr, setIntervaloTrocaQr] =
+    useState(2);
   const [salvando, setSalvando] =
     useState<string | null>(null);
   const [pacoteComprovante, setPacoteComprovante] =
@@ -1584,6 +1594,53 @@ export default function Operacao() {
   }, [base, usuariosMap]);
 
   const pacoteQr = baseQr[indiceQr];
+
+  useEffect(() => {
+    if (baseQr.length < 2 && trocaAutomaticaQr) {
+      setTrocaAutomaticaQr(false);
+    }
+
+    if (baseQr.length === 0 && indiceQr !== 0) {
+      setIndiceQr(0);
+    } else if (indiceQr >= baseQr.length && baseQr.length > 0) {
+      setIndiceQr(baseQr.length - 1);
+    }
+  }, [baseQr.length, indiceQr, trocaAutomaticaQr]);
+
+  useEffect(() => {
+    if (visualizacao !== "QR" && trocaAutomaticaQr) {
+      setTrocaAutomaticaQr(false);
+    }
+  }, [visualizacao, trocaAutomaticaQr]);
+
+  useEffect(() => {
+    if (
+      !trocaAutomaticaQr ||
+      visualizacao !== "QR" ||
+      baseQr.length < 2
+    ) {
+      return;
+    }
+
+    if (indiceQr >= baseQr.length - 1) {
+      setTrocaAutomaticaQr(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setIndiceQr((atual) =>
+        Math.min(atual + 1, baseQr.length - 1),
+      );
+    }, intervaloTrocaQr * 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    trocaAutomaticaQr,
+    visualizacao,
+    baseQr.length,
+    indiceQr,
+    intervaloTrocaQr,
+  ]);
 
   function baixarQrDoUsuario() {
     if (usuarioFiltro === "TODOS") {
@@ -2651,11 +2708,129 @@ export default function Operacao() {
                       display: "flex",
                       gap: 10,
                       marginTop: 20,
-                      justifyContent:
-                        "space-between",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
                     }}
                   >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        data-testid="button-toggle-qr-autoplay"
+                        aria-label={
+                          trocaAutomaticaQr
+                            ? "Pausar troca automática de QR"
+                            : "Iniciar troca automática de QR"
+                        }
+                        aria-pressed={trocaAutomaticaQr}
+                        onClick={() => {
+                          if (trocaAutomaticaQr) {
+                            setTrocaAutomaticaQr(false);
+                            return;
+                          }
+
+                          if (baseQr.length < 2) return;
+
+                          if (indiceQr >= baseQr.length - 1) {
+                            setIndiceQr(0);
+                          }
+                          setTrocaAutomaticaQr(true);
+                        }}
+                        disabled={baseQr.length < 2}
+                        style={{
+                          ...botao,
+                          background: trocaAutomaticaQr
+                            ? "#dcfce7"
+                            : "#fff",
+                          color: trocaAutomaticaQr
+                            ? "#166534"
+                            : "#111827",
+                          opacity: baseQr.length < 2 ? 0.55 : 1,
+                        }}
+                      >
+                        {trocaAutomaticaQr ? (
+                          <Pause size={17} />
+                        ) : (
+                          <Play size={17} />
+                        )}
+                        {trocaAutomaticaQr
+                          ? "PAUSAR"
+                          : "TROCA AUTOMÁTICA"}
+                      </button>
+
+                      <label
+                        htmlFor="intervalo-troca-qr"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 7,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: "#475569",
+                        }}
+                      >
+                        A cada
+                        <select
+                          id="intervalo-troca-qr"
+                          data-testid="select-qr-interval"
+                          aria-label="Intervalo da troca automática de QR"
+                          value={intervaloTrocaQr}
+                          onChange={(event) =>
+                            setIntervaloTrocaQr(
+                              Number(event.target.value),
+                            )
+                          }
+                          style={{
+                            minHeight: 40,
+                            padding: "7px 10px",
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 9,
+                            background: "#fff",
+                            color: "#111827",
+                            fontWeight: 700,
+                          }}
+                        >
+                          {INTERVALOS_TROCA_QR.map((segundos) => (
+                            <option
+                              key={segundos}
+                              value={segundos}
+                            >
+                              {segundos} {segundos === 1 ? "segundo" : "segundos"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <span
+                        data-testid="status-qr-autoplay"
+                        aria-live="polite"
+                        style={{
+                          fontSize: 11,
+                          color: trocaAutomaticaQr
+                            ? "#166534"
+                            : "#64748b",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {trocaAutomaticaQr
+                          ? `Automática ativa · ${intervaloTrocaQr}s`
+                          : indiceQr >= baseQr.length - 1 &&
+                              baseQr.length > 1
+                            ? "Fim da lista · inicie para recomeçar"
+                            : "Troca automática parada"}
+                      </span>
+                    </div>
+
                     <button
+                      type="button"
+                      data-testid="button-previous-qr"
+                      aria-label="QR anterior"
                       onClick={() =>
                         setIndiceQr((i) =>
                           Math.max(0, i - 1)
@@ -2669,6 +2844,9 @@ export default function Operacao() {
                     </button>
 
                     <button
+                      type="button"
+                      data-testid="button-next-qr"
+                      aria-label="Próximo QR"
                       onClick={() =>
                         setIndiceQr((i) =>
                           Math.min(

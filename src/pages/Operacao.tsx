@@ -2516,16 +2516,17 @@ export default function Operacao() {
                       margin: "18px 0",
                       padding: 12,
                       borderRadius: 14,
-                      background:
+                      background: "#fff",
+                      border:
                         (pacoteQr.status ===
                           "ENTREGUE" ||
                           pacoteQr.status ===
                             "AUSENTE") &&
                         pacoteQr.confirmado
-                          ? corStatus(
+                          ? `2px solid ${corStatus(
                               pacoteQr.status
-                            )
-                          : "#fff",
+                            )}`
+                          : "2px solid transparent",
                     }}
                   >
                     <QRCodeSVG
@@ -2533,17 +2534,7 @@ export default function Operacao() {
                       size={250}
                       level="H"
                       includeMargin
-                      bgColor={
-                        pacoteQr.confirmado &&
-                        (pacoteQr.status ===
-                          "ENTREGUE" ||
-                          pacoteQr.status ===
-                            "AUSENTE")
-                          ? corStatus(
-                              pacoteQr.status
-                            )
-                          : "#fff"
-                      }
+                      bgColor="#fff"
                       fgColor="#111827"
                     />
                   </div>

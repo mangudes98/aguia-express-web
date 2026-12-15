@@ -1,8 +1,6 @@
-Ajuste da troca automática de QR na Operação Web
+Ajuste visual dos QR confirmados na Operação Web
 
-Arquivo para substituir:
+Substitua o arquivo:
 src/pages/Operacao.tsx
 
-O intervalo agora é digitado manualmente em segundos. Aceita ponto ou vírgula decimal, como 1.5, 1,5, 1.87 ou 1,80. O valor válido vai de 0,1 a 3600 segundos; o temporizador usa precisão de milissegundos.
-
-O restante do comportamento foi mantido: iniciar/pausar a troca, navegação anterior/próximo e parada ao chegar ao último QR.
+Nesta alteração, o QR de pacote confirmado mantém o fundo branco e recebe somente um contorno na cor do status. Nenhuma regra de confirmação ou outra tela foi alterada.

@@ -20,28 +20,30 @@ import {
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
-  updatePassword,
 } from "firebase/auth";
 import {
-  AlertTriangle,
+  AlertCircle,
   Check,
   ChevronRight,
   Edit3,
   Eye,
   EyeOff,
+  KeyRound,
   Loader2,
   MessageCircle,
   Plus,
   RefreshCw,
   Search,
   Shield,
+  Trash2,
   UserCog,
   Users,
   X,
 } from "lucide-react";
+import { getFunctions, httpsCallable } from "firebase/functions";
 
 import PageHeader from "../components/ui/PageHeader";
-import { auth, db } from "../services/firebase/firebase";
+import app, { auth, db } from "../services/firebase/firebase";
 
 const GOLD = "#C9A227";
 
@@ -615,6 +617,14 @@ function UsuarioModal({
   const [mensagem, setMensagem] =
     useState("");
 
+  const [senhaNova, setSenhaNova] = useState("");
+  const [confirmacaoSenha, setConfirmacaoSenha] = useState("");
+  const [senhaVisivelConta, setSenhaVisivelConta] = useState(false);
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const [textoConfirmacaoExclusao, setTextoConfirmacaoExclusao] = useState("");
+  const [contaExcluida, setContaExcluida] = useState(false);
+  const [operacaoConta, setOperacaoConta] = useState<"senha" | "excluir" | null>(null);
+
   useEffect(() => {
     if (modo === "novo") {
       setForm(novoFormulario());
@@ -852,16 +862,6 @@ function UsuarioModal({
           ),
           dadosUsuario
         );
-
-        if (
-          form.senha.trim() &&
-          auth.currentUser
-        ) {
-          await updatePassword(
-            auth.currentUser,
-            form.senha.trim()
-          );
-        }
       }
 
       await setDoc(
@@ -900,6 +900,74 @@ function UsuarioModal({
     }
 
     setSalvando(false);
+  };
+
+  const emailAlvo = (usuario?.email || usuario?.id || "").trim().toLowerCase();
+  const functions = getFunctions(app, "us-central1");
+
+  const alterarSenhaConta = async () => {
+    setMensagem("");
+    if (!usuario || !emailAlvo.includes("@")) {
+      setMensagem("Erro: este cadastro não tem um e-mail válido vinculado.");
+      return;
+    }
+    if (senhaNova.length < 6) {
+      setMensagem("Erro: a senha precisa ter pelo menos 6 caracteres.");
+      return;
+    }
+    if (senhaNova.length > 128) {
+      setMensagem("Erro: a senha não pode passar de 128 caracteres.");
+      return;
+    }
+    if (senhaNova !== confirmacaoSenha) {
+      setMensagem("Erro: as senhas digitadas não coincidem.");
+      return;
+    }
+
+    setOperacaoConta("senha");
+    try {
+      const changePassword = httpsCallable(functions, "adminChangeUserPassword");
+      await changePassword({
+        email: emailAlvo,
+        documentId: usuario.id,
+        password: senhaNova,
+      });
+      setSenhaNova("");
+      setConfirmacaoSenha("");
+      setMensagem("Senha alterada. O usuário precisará entrar novamente.");
+    } catch (error: any) {
+      setMensagem(`Erro: ${error?.message || "não foi possível alterar a senha."}`);
+    } finally {
+      setOperacaoConta(null);
+    }
+  };
+
+  const excluirConta = async () => {
+    setMensagem("");
+    if (!usuario || !emailAlvo.includes("@")) {
+      setMensagem("Erro: este cadastro não tem um e-mail válido vinculado.");
+      return;
+    }
+    if (textoConfirmacaoExclusao.trim().toLowerCase() !== emailAlvo) {
+      setMensagem("Erro: digite o e-mail do usuário exatamente para confirmar.");
+      return;
+    }
+
+    setOperacaoConta("excluir");
+    try {
+      const deleteAccount = httpsCallable(functions, "adminDeleteUserAccount");
+      await deleteAccount({
+        email: emailAlvo,
+        documentId: usuario.id,
+      });
+      setContaExcluida(true);
+      setMensagem("Conta removida. O histórico operacional e financeiro foi preservado.");
+      window.setTimeout(onClose, 700);
+    } catch (error: any) {
+      setMensagem(`Erro: ${error?.message || "não foi possível apagar a conta."}`);
+    } finally {
+      setOperacaoConta(null);
+    }
   };
 
   return (
@@ -1020,28 +1088,15 @@ function UsuarioModal({
                 }
               />
 
-              <CampoSenha
-                label={
-                  modo === "novo"
-                    ? "Senha"
-                    : "Nova senha (opcional)"
-                }
-                value={form.senha}
-                visible={
-                  senhaVisivel
-                }
-                onVisible={() =>
-                  setSenhaVisivel(
-                    (v) => !v
-                  )
-                }
-                onChange={(v) =>
-                  atualizar(
-                    "senha",
-                    v
-                  )
-                }
-              />
+              {modo === "novo" && (
+                <CampoSenha
+                  label="Senha"
+                  value={form.senha}
+                  visible={senhaVisivel}
+                  onVisible={() => setSenhaVisivel((v) => !v)}
+                  onChange={(v) => atualizar("senha", v)}
+                />
+              )}
 
               <Campo
                 label="Região de entrega"
@@ -1613,6 +1668,155 @@ function UsuarioModal({
             )}
           </Secao>
 
+          {modo === "editar" && usuario && (
+            <Secao titulo="Acesso à conta">
+              <div
+                style={{
+                  display: "grid",
+                  gap: 16,
+                  padding: 16,
+                  border: "1px solid #e5e7eb",
+                  borderRadius: 12,
+                  background: "#fafafa",
+                }}
+              >
+                <div>
+                  <strong>Trocar senha</strong>
+                  <p style={{ margin: "5px 0 12px", color: "#6b7280", fontSize: 13 }}>
+                    Define uma nova senha para este usuário e encerra as sessões atuais dele.
+                  </p>
+                  <div className="form-grid">
+                    <CampoSenha
+                      label="Nova senha"
+                      value={senhaNova}
+                      visible={senhaVisivelConta}
+                      onVisible={() => setSenhaVisivelConta((value) => !value)}
+                      onChange={setSenhaNova}
+                    />
+                    <CampoSenha
+                      label="Confirmar nova senha"
+                      value={confirmacaoSenha}
+                      visible={senhaVisivelConta}
+                      onVisible={() => setSenhaVisivelConta((value) => !value)}
+                      onChange={setConfirmacaoSenha}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={alterarSenhaConta}
+                    disabled={operacaoConta !== null}
+                    style={{ marginTop: 12 }}
+                  >
+                    {operacaoConta === "senha" ? <Loader2 size={16} /> : <KeyRound size={16} />}
+                    {operacaoConta === "senha" ? "Alterando..." : "Alterar senha"}
+                  </button>
+                </div>
+
+                <div style={{ borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
+                  <strong style={{ color: "#b42318" }}>Apagar conta do sistema</strong>
+                  <p style={{ margin: "5px 0 12px", color: "#6b7280", fontSize: 13 }}>
+                    Remove o acesso do Firebase e o cadastro do usuário. Pacotes, entregas e
+                    registros financeiros históricos não serão apagados.
+                  </p>
+
+                  {!confirmandoExclusao ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMensagem("");
+                        setConfirmandoExclusao(true);
+                      }}
+                      disabled={operacaoConta !== null || contaExcluida}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "10px 14px",
+                        borderRadius: 9,
+                        border: "1px solid #dc2626",
+                        background: "#fff",
+                        color: "#b42318",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <Trash2 size={16} />
+                      Apagar conta
+                    </button>
+                  ) : (
+                    <div style={{ display: "grid", gap: 10 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 8,
+                          alignItems: "flex-start",
+                          padding: 12,
+                          borderRadius: 9,
+                          background: "#fef3f2",
+                          color: "#912018",
+                          fontSize: 13,
+                        }}
+                      >
+                        <AlertCircle size={17} style={{ flexShrink: 0 }} />
+                        Esta ação é permanente. Para confirmar, digite {emailAlvo}.
+                      </div>
+                      <input
+                        value={textoConfirmacaoExclusao}
+                        onChange={(event) => setTextoConfirmacaoExclusao(event.target.value)}
+                        placeholder={emailAlvo}
+                        autoComplete="off"
+                      />
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => {
+                            setConfirmandoExclusao(false);
+                            setTextoConfirmacaoExclusao("");
+                          }}
+                          disabled={operacaoConta !== null || contaExcluida}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={excluirConta}
+                          disabled={
+                            operacaoConta !== null ||
+                            contaExcluida ||
+                            textoConfirmacaoExclusao.trim().toLowerCase() !== emailAlvo
+                          }
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 8,
+                            padding: "10px 14px",
+                            borderRadius: 9,
+                            border: 0,
+                            background: "#b42318",
+                            color: "#fff",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            opacity:
+                              operacaoConta !== null ||
+                              contaExcluida ||
+                              textoConfirmacaoExclusao.trim().toLowerCase() !== emailAlvo
+                                ? 0.55
+                                : 1,
+                          }}
+                        >
+                          {operacaoConta === "excluir" ? <Loader2 size={16} /> : <Trash2 size={16} />}
+                          {operacaoConta === "excluir" ? "Apagando..." : "Confirmar exclusão"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Secao>
+          )}
+
           <div
             style={{
               display:
@@ -1633,7 +1837,7 @@ function UsuarioModal({
                 onClose
               }
               disabled={
-                salvando
+                salvando || operacaoConta !== null || contaExcluida
               }
             >
               Cancelar
@@ -1646,7 +1850,7 @@ function UsuarioModal({
                 salvar
               }
               disabled={
-                salvando
+                salvando || operacaoConta !== null || contaExcluida
               }
             >
               {salvando ? (

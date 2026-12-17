@@ -1,0 +1,21 @@
+AGUIA EXPRESS - GERENCIAMENTO DE CONTAS
+
+Arquivos incluídos:
+- sources/web_aguia_express/src/pages/Usuarios.tsx
+- sources/lib_operacional_aguia/functions/src/index.js
+- sources/lib_operacional_aguia/functions/test/flow.test.js
+
+O que foi incluído:
+- Troca administrativa da senha por função segura do Firebase; as sessões da conta alterada são revogadas.
+- Exclusão protegida da conta Firebase Authentication e do documento correspondente em usuarios.
+- Confirmação digitando o e-mail; bloqueio para apagar a própria conta e proteção para manter outro administrador.
+- O histórico de pacotes, entregas e registros financeiros não é removido.
+- O campo de senha antiga no formulário de edição foi removido para não alterar acidentalmente a senha do administrador conectado.
+
+Para aplicar:
+1. Copie os arquivos para os mesmos caminhos no projeto.
+2. Confirme que o app web já usa o Firebase Web SDK com o módulo firebase/functions.
+3. Rode os testes: pnpm --dir functions test
+4. No projeto Firebase correto, implante somente as funções novas: firebase deploy --only functions:adminChangeUserPassword,functions:adminDeleteUserAccount
+
+As opções de troca/exclusão só funcionarão depois que as duas funções forem implantadas no mesmo projeto Firebase configurado no site. Não implantei funções nem apaguei contas durante esta alteração.

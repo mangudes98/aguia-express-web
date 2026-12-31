@@ -1,5 +1,6 @@
 // ARQUIVO: src/pages/Dashboard.tsx
 
+import { useAcesso } from "../lib/acesso";
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -11,7 +12,6 @@ import {
   RefreshCw,
   LockKeyhole,
 } from "lucide-react";
-import { onAuthStateChanged } from "firebase/auth";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 
 import PageHeader from "../components/ui/PageHeader";
@@ -419,57 +419,15 @@ export default function Dashboard() {
   const [erro, setErro] = useState("");
 
   // PERMISSÃO
-  const [checkingAccess, setCheckingAccess] = useState(true);
-  const [allowed, setAllowed] = useState(false);
+  const { carregando: checkingAccess, pode } = useAcesso();
+  const allowed = pode("dashboard");
 
   // AO ABRIR: SEMPRE DIA ANTERIOR
   const [ini, setIni] = useState(yesterday);
   const [fim, setFim] = useState(yesterday);
 
   // VERIFICA SE É ADMIN
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async user => {
-      if (!user) {
-        setAllowed(false);
-        setCheckingAccess(false);
-        return;
-      }
 
-      try {
-        // PRIMEIRA TENTATIVA: DOCUMENTO COM UID
-        let userDoc = await getDoc(doc(db, "usuarios", user.uid));
-
-        // SEGUNDA TENTATIVA: DOCUMENTO COM EMAIL
-        if (!userDoc.exists() && user.email) {
-          userDoc = await getDoc(
-            doc(db, "usuarios", user.email.toLowerCase())
-          );
-        }
-
-        if (!userDoc.exists()) {
-          setAllowed(false);
-          setCheckingAccess(false);
-          return;
-        }
-
-        const userData = userDoc.data();
-
-        // APENAS ADMIN
-        // ADMIN OU USUÁRIO COM PERMISSÃO DE FINALIZADOS
-setAllowed(
-  userData?.tipo === "admin" ||
-  userData?.permissoes?.finalizados === true
-);
-      } catch (error) {
-        console.error("Erro ao verificar permissão:", error);
-        setAllowed(false);
-      } finally {
-        setCheckingAccess(false);
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
 
   async function load() {
     setLoading(true);

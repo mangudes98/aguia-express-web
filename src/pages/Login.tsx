@@ -1,16 +1,12 @@
 // ARQUIVO: src/pages/Login.tsx
 import { FormEvent, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { useNavigate } from "react-router-dom";
 import logo from "../assets/logo.png";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../services/firebase/firebase";
 
 const DOMINIO_LOGIN = "@gavioes.com";
 
 export default function Login() {
   const { login } = useAuth();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
@@ -24,40 +20,8 @@ export default function Login() {
     ? identificador
     : `${identificador}${DOMINIO_LOGIN}`;
 
+  // O redirecionamento segue as páginas liberadas (ver App.tsx).
   await login(emailLogin, senha);
-
-  const usuario = auth.currentUser;
-
-  if (!usuario) {
-    throw new Error("Usuário não encontrado.");
-  }
-
-  let userDoc = await getDoc(
-    doc(db, "usuarios", usuario.uid)
-  );
-
-  if (!userDoc.exists() && usuario.email) {
-    userDoc = await getDoc(
-      doc(db, "usuarios", usuario.email.toLowerCase())
-    );
-  }
-
-  if (!userDoc.exists()) {
-    throw new Error("Cadastro do usuário não encontrado.");
-  }
-
-  const userData = userDoc.data();
-
-  if (userData?.tipo === "admin") {
-    navigate("/dashboard", { replace: true });
-  } else if (userData?.tipo === "empresa") {
-    navigate("/empresas", { replace: true });
-  } else if (userData?.tipo === "operador") {
-    navigate("/empresas", { replace: true });
-  } else {
-    navigate("/dashboard", { replace: true });
-  }
-
 }
     catch { setErro("E-mail ou senha inválidos."); }
     finally { setBusy(false); }

@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./styles/global.css";
+import "./styles/aguia.css";
 import "leaflet/dist/leaflet.css";
 
 class AppErrorBoundary extends React.Component<{children: React.ReactNode}, {error: string}> {

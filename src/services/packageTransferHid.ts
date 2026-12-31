@@ -4,7 +4,7 @@ export type ScannedCode = {
   raw: string;
 };
 
-function normalizeScannerText(value: string) {
+export function normalizeScannerText(value: string) {
   let normalized = value
     .replace(/ˆÇ/g, ":")
     .replace(/ˆ,/g, ",")

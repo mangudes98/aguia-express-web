@@ -558,6 +558,11 @@ export default function Empresas() {
       ?.toLowerCase()
       .trim() === "admin";
 
+  const isOperador =
+    usuarioAtual?.tipo
+      ?.toLowerCase()
+      .trim() === "operador";
+
   const isContaEmpresa =
     usuarioAtual?.tipo
       ?.toLowerCase()
@@ -571,7 +576,7 @@ export default function Empresas() {
   }, [isAdmin]);
 
   const empresasVisiveis = useMemo(() => {
-    if (isAdmin) return empresas;
+    if (isAdmin || isOperador) return empresas;
 
     if (usuarioAtual?.empresaId) {
       return empresas.filter(
@@ -584,6 +589,7 @@ export default function Empresas() {
   }, [
     empresas,
     isAdmin,
+    isOperador,
     usuarioAtual,
   ]);
 

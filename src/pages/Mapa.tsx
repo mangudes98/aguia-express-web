@@ -1,6 +1,7 @@
 // ARQUIVO: src/pages/Mapa.tsx
 // A tela conserva a origem e os filtros dos pacotes do Mapa original.
 
+import { useAcesso } from "../lib/acesso";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   MapContainer,
@@ -155,50 +156,10 @@ const MIDPOINT_ICON = L.divIcon({
 });
 
 function usePermission() {
-  const [checkingAccess, setCheckingAccess] = useState(true);
-  const [allowed, setAllowed] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setAllowed(false);
-        setIsAdmin(false);
-        setCheckingAccess(false);
-        return;
-      }
-
-      try {
-        let userDoc = await getDoc(doc(db, "usuarios", user.uid));
-
-        if (!userDoc.exists() && user.email) {
-          userDoc = await getDoc(
-            doc(db, "usuarios", user.email.toLowerCase())
-          );
-        }
-
-        if (!userDoc.exists()) {
-          setAllowed(false);
-          setIsAdmin(false);
-          setCheckingAccess(false);
-          return;
-        }
-
-        const userData = userDoc.data();
-        const admin = String(userData?.tipo || "").toLowerCase() === "admin";
-        setIsAdmin(admin);
-        setAllowed(admin || userData?.permissoes?.finalizados === true);
-      } catch (error) {
-        console.error("Erro ao verificar permissão:", error);
-        setAllowed(false);
-        setIsAdmin(false);
-      } finally {
-        setCheckingAccess(false);
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
+  const { carregando, pode, admin } = useAcesso();
+  const checkingAccess = carregando;
+  const allowed = pode("mapa");
+  const isAdmin = admin;
 
   return { checkingAccess, allowed, isAdmin };
 }

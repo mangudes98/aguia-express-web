@@ -1,5 +1,6 @@
 // ARQUIVO: src/pages/Coleta.tsx
 
+import { useAcesso } from "../lib/acesso";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -444,55 +445,8 @@ function tipoLabel(t: string) {
 }
 
 function usePermission() {
-  const [checkingAccess, setCheckingAccess] = useState(true);
-  const [allowed, setAllowed] = useState(false);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async user => {
-      if (!user) {
-        setAllowed(false);
-        setCheckingAccess(false);
-        return;
-      }
-
-      try {
-        // PRIMEIRA TENTATIVA: DOCUMENTO COM UID
-        let userDoc = await getDoc(doc(db, "usuarios", user.uid));
-
-        // SEGUNDA TENTATIVA: DOCUMENTO COM EMAIL
-        if (!userDoc.exists() && user.email) {
-          userDoc = await getDoc(
-            doc(db, "usuarios", user.email.toLowerCase())
-          );
-        }
-
-        if (!userDoc.exists()) {
-          setAllowed(false);
-          setCheckingAccess(false);
-          return;
-        }
-
-        const userData = userDoc.data();
-
-        // EXATAMENTE A MESMA REGRA DO DASHBOARD:
-        // SOMENTE ADMIN
-        // PERMISSÃO DE ACESSO
-setAllowed(
-  userData?.tipo === "admin" ||
-  userData?.permissoes?.coleta === true
-);
-      } catch (error) {
-        console.error("Erro ao verificar permissão:", error);
-        setAllowed(false);
-      } finally {
-        setCheckingAccess(false);
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  return { checkingAccess, allowed };
+  const { carregando, pode } = useAcesso();
+  return { checkingAccess: carregando, allowed: pode("coletas") };
 }
 
 export default function Coleta() {

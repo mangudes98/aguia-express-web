@@ -1,5 +1,6 @@
 // ARQUIVO: src/pages/Operacao.tsx
 
+import { useAcesso } from "../lib/acesso";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   collection,
@@ -45,8 +46,9 @@ import {
 import { auth, db } from "../services/firebase/firebase";
 import { StatusPacote } from "../types";
 import GerenciarPacotes from "./GerenciarPacotes";
+import ImprimirEtiquetas from "../components/etiqueta/ImprimirEtiquetas";
 
-type Visualizacao = "QR" | "USUARIOS" | "SLA" | "GERENCIAR";
+type Visualizacao = "QR" | "USUARIOS" | "SLA" | "GERENCIAR" | "ETIQUETAS";
 
 const STATUS_FILTRO: {
   status: StatusPacote;
@@ -168,55 +170,9 @@ const OPERACAO_CSS = `
 @media(max-width:850px){.operacao-premium{padding:0 0 28px}}
 `;
 
-function usePermission() {
-  const [state, setState] = useState<
-    "loading" | "ok" | "denied"
-  >("loading");
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      async (user) => {
-        try {
-          if (!user?.email) {
-            setState("denied");
-            return;
-          }
-
-          const email = user.email.trim().toLowerCase();
-
-          const snap = await getDocs(
-            query(
-              collection(db, "usuarios"),
-              where("__name__", "==", email)
-            )
-          );
-
-          const u = snap.docs[0]?.data();
-
-          const permissions = u?.permissoes || {};
-          const canOpenOperation =
-            u?.tipo === "admin" ||
-            permissions.finalizados === true ||
-            permissions.editarPacote === true ||
-            permissions.editar_pacote === true ||
-            permissions.operacao?.editar_pacote === true ||
-            permissions.operacao?.editarPacote === true;
-          setState(canOpenOperation ? "ok" : "denied");
-        } catch (error) {
-          console.error(
-            "Erro ao verificar permissão da Operação:",
-            error
-          );
-          setState("denied");
-        }
-      }
-    );
-
-    return () => unsubscribe();
-  }, []);
-
-  return state;
+function usePermission(): "loading" | "ok" | "denied" {
+  const { carregando, pode } = useAcesso();
+  return carregando ? "loading" : pode("operacao") ? "ok" : "denied";
 }
 
 function usuarioId(p: any) {
@@ -2372,9 +2328,24 @@ export default function Operacao() {
             <Package size={17} />
             GERENCIAR PACOTES
           </button>
+
+        <button
+          type="button"
+          onClick={() => setVisualizacao("ETIQUETAS")}
+          style={{
+            ...botao,
+            background: visualizacao === "ETIQUETAS" ? "#111827" : "#fff",
+            color: visualizacao === "ETIQUETAS" ? "#fff" : "#111827",
+          }}
+        >
+          <QrCode size={17} />
+          IMPRIMIR ETIQUETA
+        </button>
         </div>
 
         {visualizacao === "GERENCIAR" && <GerenciarPacotes />}
+
+        {visualizacao === "ETIQUETAS" && <ImprimirEtiquetas />}
 
         {!loading && visualizacao === "SLA" && (
           <SlaOperacao
@@ -3062,7 +3033,7 @@ export default function Operacao() {
             </div>
           )}
 
-        {loading && visualizacao !== "GERENCIAR" && (
+        {loading && visualizacao !== "GERENCIAR" && visualizacao !== "ETIQUETAS" && (
           <div
             className="card"
             style={{

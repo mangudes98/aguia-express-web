@@ -30,8 +30,7 @@ import { auth, db } from "../services/firebase/firebase";
 import labelTemplate from "../assets/package_label_template.png";
 import {
   extractScannedCode,
-  type ScannedCode,
-} from "../services/packageTransferHid";
+  type ScannedCode, normalizeScannerText } from "../services/packageTransferHid";
 
 type Destination = { id: string; name: string };
 type Folder = { id: string; name: string; companyName: string; data: any };

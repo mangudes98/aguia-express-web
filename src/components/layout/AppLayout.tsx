@@ -1,6 +1,6 @@
 // ARQUIVO: src/components/layout/AppLayout.tsx
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import {
   Building2,
@@ -15,28 +15,16 @@ import {
   MessageCircle,
   Package,
   Settings,
+  TriangleAlert,
   Truck,
+  Undo2,
   Users,
   X,
 } from "lucide-react";
 
-import { doc, getDoc } from "firebase/firestore";
 import { useAuth } from "../../context/AuthContext";
-import { db } from "../../services/firebase/firebase";
+import { PAGINAS, useAcesso } from "../../lib/acesso";
 import logoIcon from "../../assets/icon.png";
-
-type Permissoes = {
-  usuarios?: boolean;
-  empresas?: boolean;
-  financeiro?: boolean;
-  coleta?: boolean;
-  comunicados?: boolean;
-  pesquisa?: boolean;
-  devolucao?: boolean;
-  editarPacote?: boolean;
-  finalizados?: boolean;
-  roleta?: boolean;
-};
 
 type LinkItem = readonly [
   string,
@@ -49,10 +37,13 @@ const links: LinkItem[] = [
   ["Empresas", "/empresas", Building2],
   ["Usuários", "/usuarios", Users],
   ["Operação", "/operacao", Truck],
+  ["Devoluções", "/devolucoes", Undo2],
+  ["Ocorrências", "/ocorrencias", TriangleAlert],
   ["Coletas", "/coletas", Package],
   ["Rastreamento", "/rastreamento", MapPin],
   ["Mapa", "/mapa", Map],
   ["Financeiro", "/financeiro", CircleDollarSign],
+  ["Financeiro Geral", "/financeiro-geral", CircleDollarSign],
   ["WhatsApp", "/whatsapp", MessageCircle],
   ["Configurações", "/configuracoes", Settings],
 ];
@@ -61,146 +52,24 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
 
-  const [linksVisiveis, setLinksVisiveis] = useState<LinkItem[]>([]);
-
   const { user, logout } = useAuth();
+  const { perfil, paginas } = useAcesso();
+
+  const linksVisiveis = links.filter(([, to]) =>
+    PAGINAS.some((p) => p.rota === to && paginas.includes(p.id)));
 
   const nomeUsuario =
+    perfil?.nome ||
     user?.displayName ||
     user?.email?.split("@")[0] ||
-    "Administrador";
+    "Usuário";
 
   const inicial =
     nomeUsuario.charAt(0).toUpperCase();
 
-  useEffect(() => {
-    let ativo = true;
-
-    const carregarPermissoes = async () => {
-      if (!user) {
-        if (ativo) {
-          setLinksVisiveis([]);
-        }
-        return;
-      }
-
-      try {
-        let userDoc = await getDoc(
-          doc(db, "usuarios", user.uid)
-        );
-
-        if (!userDoc.exists() && user.email) {
-          userDoc = await getDoc(
-            doc(
-              db,
-              "usuarios",
-              user.email.toLowerCase()
-            )
-          );
-        }
-
-        if (!userDoc.exists()) {
-          if (ativo) {
-            setLinksVisiveis([]);
-          }
-          return;
-        }
-
-        const dados = userDoc.data();
-
-        const tipo = String(
-          dados?.tipo || ""
-        ).toLowerCase();
-
-        const permissoes =
-          (dados?.permissoes || {}) as Permissoes;
-
-        // ============================================================
-        // ADMIN
-        // ACESSO TOTAL
-        // ============================================================
-
-        if (tipo === "admin") {
-          if (ativo) {
-            setLinksVisiveis(links);
-          }
-          return;
-        }
-
-        // ============================================================
-        // OPERADOR / EMPRESA / OUTROS
-        // MOSTRA SOMENTE O QUE POSSUI PERMISSÃO
-        // ============================================================
-
-        const permitidos = links.filter(
-          ([label]) => {
-            switch (label) {
-              // SOMENTE ADMIN
-              case "Dashboard":
-                return tipo === "admin" || permissoes.finalizados === true;
-              // PERMISSÃO empresas
-              case "Empresas":
-                return permissoes.empresas === true;
-
-              // PERMISSÃO usuarios
-              case "Usuários":
-                return permissoes.usuarios === true;
-
-              // OPERAÇÃO USA A MESMA PERMISSÃO DE FINALIZADOS
-              case "Operação":
-                return permissoes.finalizados === true;
-
-              // PERMISSÃO coleta
-              case "Coletas":
-                return permissoes.coleta === true;
-
-              // PERMISSÃO pesquisa
-              case "Rastreamento":
-                return permissoes.pesquisa === true;
-
-              // ADMIN E OPERADOR
-              case "Mapa":
-                return tipo === "admin" || permissoes.finalizados === true;
-              // PERMISSÃO financeiro
-              case "Financeiro":
-                return permissoes.financeiro === true;
-
-
-                
-              case "WhatsApp":
-                return tipo === "admin" || permissoes.finalizados === true;
-
-              // SOMENTE ADMIN
-              case "Configurações":
-                return false;
-
-              default:
-                return false;
-            }
-          }
-        );
-
-        if (ativo) {
-          setLinksVisiveis(permitidos);
-        }
-      } catch (error) {
-        console.error(
-          "Erro ao carregar permissões:",
-          error
-        );
-
-        if (ativo) {
-          setLinksVisiveis([]);
-        }
-      }
-    };
-
-    carregarPermissoes();
-
-    return () => {
-      ativo = false;
-    };
-  }, [user]);
+  const nomePapel =
+    perfil?.papel === "admin" ? "Administrador"
+      : perfil?.papel === "empresa" ? "Empresa" : "Operador";
 
   return (
     <div className="app-shell">
@@ -390,7 +259,8 @@ export default function AppLayout() {
 
           padding: 14px 0;
 
-          overflow: hidden;
+          overflow-y: auto;
+          overflow-x: hidden;
 
           scrollbar-width: none;
           -ms-overflow-style: none;
@@ -1259,7 +1129,7 @@ export default function AppLayout() {
               </strong>
 
               <small>
-                Administrador
+                {nomePapel}
               </small>
 
             </div>

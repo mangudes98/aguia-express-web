@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { Printer, Trash2 } from "lucide-react";
 import { buscarPacote, enderecoDe, useCadastros } from "../../lib/dados";
+import { conteudoQr } from "../../lib/qr";
 import { extractScannedCode } from "../../services/packageTransferHid";
 import { DadosEtiqueta, EtiquetaAguia, useImpressao } from "./Etiquetas";
 
@@ -14,16 +15,6 @@ function tipoDe(entrada: string, tipoSalvo: unknown): string {
   if (lido?.fields.sender_id) return "MERCADO LIVRE";
   if (/^BR[A-Z0-9]+$/i.test(lido?.code ?? "")) return "SHOPEE";
   return "AVULSO";
-}
-
-/** Usa o QR original quando ele pertence mesmo a este código e está íntegro. */
-function conteudoQr(raw: unknown, codigo: string): string {
-  const texto = String(raw ?? "").trim();
-  if (!texto || texto.length > 1000) return codigo;
-  if (texto.startsWith("{")) {
-    try { JSON.parse(texto); } catch { return codigo; }
-  }
-  return extractScannedCode(texto)?.code.toUpperCase() === codigo.toUpperCase() ? texto : codigo;
 }
 
 export default function ImprimirEtiquetas() {

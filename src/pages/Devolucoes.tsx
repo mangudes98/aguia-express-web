@@ -1,11 +1,12 @@
 // Setor de Devolução da base: recebe devoluções com as mesmas regras do app.
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
-  arrayUnion, collection, doc, increment, onSnapshot, query, runTransaction, Timestamp, updateDoc, where,
+  arrayUnion, collection, doc, getDoc, increment, onSnapshot, query, runTransaction, Timestamp, updateDoc, where,
 } from "firebase/firestore";
 import { Download, Printer } from "lucide-react";
 import { db } from "../services/firebase/firebase";
 import { useAcesso } from "../lib/acesso";
+import { conteudoQr } from "../lib/qr";
 import { permite } from "../lib/permissoes";
 import {
   baixarCsv, buscarPacote, dataHora, enderecoDe, enviarArquivo, paraData, Registro, semAcento, useCadastros, Cadastros,
@@ -87,8 +88,10 @@ async function registrarDevolucao(opts: {
 }
 
 function dadosEtiqueta(p: Registro, c: Cadastros): DadosDevolucao {
+  const codigo = String(p.codigo || p.id);
   return {
-    codigo: String(p.codigo || p.id),
+    codigo,
+    qr: conteudoQr(p.raw, codigo),
     empresa: c.empresaDe(p),
     tipo: String(p.tipo || "—").replace(/_/g, " "),
     recebidoPor: c.nomeDe(p.usuarioAcao || p.nomeDevolvedor),
@@ -123,6 +126,7 @@ export default function Devolucoes() {
   const [fotos, setFotos] = useState<File[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; erro?: boolean } | null>(null);
+  const [imprimindoId, setImprimindoId] = useState<string | null>(null);
   const codigoInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -202,6 +206,37 @@ export default function Devolucoes() {
   }
 
   const etiquetas = (l: Registro[]) => imprimir(l.map((p) => <EtiquetaDevolucao key={p.id} d={dadosEtiqueta(p, cadastros)} />));
+
+  async function imprimirLinha(p: Registro) {
+    if (imprimindoId) return;
+    setImprimindoId(p.id);
+    setAviso(null);
+    try {
+      let pacoteEtiqueta: Registro | null = p;
+      if (aba === "PENDENTE") {
+        const packageId = String(p.packageDocumentId || p.pacoteId || "").trim();
+        if (packageId) {
+          const pacoteSnap = await getDoc(doc(db, "controle_codigos", packageId));
+          if (pacoteSnap.exists()) pacoteEtiqueta = { id: pacoteSnap.id, ...pacoteSnap.data() };
+        }
+        if (pacoteEtiqueta === p && p.codigo) {
+          pacoteEtiqueta = await buscarPacote(String(p.codigo));
+        }
+        if (!pacoteEtiqueta || pacoteEtiqueta === p) {
+          throw new Error("Não encontrei o pacote vinculado a esta devolução pendente.");
+        }
+      }
+      if (!pacoteEtiqueta) throw new Error("O pacote não foi encontrado.");
+      if (!cadastros.enderecoEmpresaDe(pacoteEtiqueta)) {
+        throw new Error("A empresa deste pacote está sem endereço cadastrado. Confira o cadastro antes de imprimir.");
+      }
+      etiquetas([pacoteEtiqueta]);
+    } catch (erro) {
+      setAviso({ texto: (erro as Error).message, erro: true });
+    } finally {
+      setImprimindoId(null);
+    }
+  }
 
   return (
     <div className="ag devolucoes-estacao">
@@ -332,7 +367,18 @@ export default function Devolucoes() {
                       ? <>{p.status === "ANALISE" ? "Em análise" : (paraData(p.prazo)?.getTime() ?? Infinity) <= Date.now() ? "Prazo vencido" : "Aguardando devolução"}<br />{dataHora(p.prazo)}</>
                       : enderecoDe(p) || "—"}</td>
                     <td>
+                      <div className="ag-linha">
                       <button className="ag-btn" onClick={() => setDetalhe(p)}>Ver</button>
+                      <button
+                        className="ag-btn"
+                        disabled={imprimindoId === p.id || (aba !== "PENDENTE" && !cadastros.enderecoEmpresaDe(p))}
+                        onClick={() => void imprimirLinha(p)}
+                        title={!cadastros.enderecoEmpresaDe(p) && aba !== "PENDENTE" ? "Endereço da empresa não cadastrado" : "Imprimir etiqueta"}
+                        aria-label={`Imprimir etiqueta de ${String(p.codigo || p.id)}`}
+                      >
+                        <Printer size={14} />
+                      </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

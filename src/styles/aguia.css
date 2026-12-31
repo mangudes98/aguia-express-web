@@ -81,8 +81,8 @@
 .ag-devolucao .devolucao-titulos{min-width:0;flex:1;display:flex;flex-direction:column;gap:1mm}
 .ag-devolucao .devolucao-titulos strong{font-size:8mm;line-height:1;font-weight:950;letter-spacing:-.35mm;white-space:nowrap}
 .ag-devolucao .devolucao-titulos span{display:block;padding:1mm 0;background:#111;color:#fff;text-align:center;font-size:3.8mm;line-height:1.05;font-weight:900;letter-spacing:.1mm;white-space:nowrap}
-.ag-devolucao .devolucao-identificacao{height:32mm;flex:0 0 32mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm}
-.ag-devolucao .devolucao-identificacao svg{width:24mm;height:24mm;flex:0 0 24mm}
+.ag-devolucao .devolucao-identificacao{height:40mm;flex:0 0 40mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm}
+.ag-devolucao .devolucao-identificacao svg{width:32mm;height:32mm;flex:0 0 32mm}
 .ag-devolucao .devolucao-dados-pacote{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;overflow-wrap:anywhere}
 .ag-devolucao .devolucao-dados-pacote b{font-size:4mm;line-height:1.05}
 .ag-devolucao .devolucao-campos{min-height:0;flex:1;display:flex;flex-direction:column;justify-content:space-evenly}

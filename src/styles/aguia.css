@@ -73,12 +73,32 @@
 .ag-etiqueta .v{position:absolute;overflow:hidden;white-space:pre-line;line-height:1.12;font-weight:800;display:flex;align-items:center;overflow-wrap:anywhere}
 .ag-etiqueta .qr{position:absolute;left:30.47%;top:21.68%;width:39.06%;height:26.04%;display:grid;place-items:center;background:#fff;padding:.7mm}
 .ag-etiqueta .qr svg{width:100%;height:100%}
-.ag-devolucao{padding:5mm;display:flex;flex-direction:column;gap:2.5mm;font-size:3.2mm;box-sizing:border-box;border:1px solid #000}
-.ag-devolucao .titulo{background:#000;color:#fff;text-align:center;font-size:9mm;font-weight:900;padding:2.5mm;letter-spacing:1mm}
-.ag-devolucao .empresa{font-size:6mm;font-weight:900;text-align:center;border-bottom:.5mm solid #000;padding-bottom:2mm;overflow-wrap:anywhere}
-.ag-devolucao .qr-dev{display:flex;flex-direction:column;align-items:center;gap:1.5mm;font-weight:800;overflow-wrap:anywhere;text-align:center}
-.ag-devolucao .campo b{display:block;font-size:2.5mm;text-transform:uppercase}
-.ag-devolucao .campo{overflow-wrap:anywhere;max-height:17mm;overflow:hidden}
+.ag-devolucao{padding:3.5mm;display:flex;flex-direction:column;gap:2mm;font-size:3mm;box-sizing:border-box;border:1mm solid #111;border-radius:4mm}
+.ag-devolucao .devolucao-topo{height:25mm;flex:0 0 25mm;display:flex;align-items:center;gap:2.5mm;padding:2mm;border:.8mm solid #111;border-radius:3mm}
+.ag-devolucao .devolucao-simbolo{position:relative;flex:0 0 22mm;height:19mm;display:grid;place-items:center;border-right:.7mm solid #111}
+.ag-devolucao .devolucao-simbolo svg:first-child{position:absolute;width:19mm;height:19mm;stroke-width:2.2}
+.ag-devolucao .devolucao-simbolo svg:last-child{position:absolute;width:8mm;height:8mm;stroke-width:2.5;background:#fff}
+.ag-devolucao .devolucao-titulos{min-width:0;flex:1;display:flex;flex-direction:column;gap:1mm}
+.ag-devolucao .devolucao-titulos strong{font-size:8mm;line-height:1;font-weight:950;letter-spacing:-.35mm;white-space:nowrap}
+.ag-devolucao .devolucao-titulos span{display:block;padding:1mm 0;background:#111;color:#fff;text-align:center;font-size:3.8mm;line-height:1.05;font-weight:900;letter-spacing:.1mm;white-space:nowrap}
+.ag-devolucao .devolucao-identificacao{height:23mm;flex:0 0 23mm;display:flex;align-items:center;justify-content:center;gap:4mm}
+.ag-devolucao .devolucao-identificacao svg{width:20mm;height:20mm;flex:0 0 20mm}
+.ag-devolucao .devolucao-dados-pacote{min-width:0;display:flex;flex-direction:column;gap:1mm;overflow-wrap:anywhere}
+.ag-devolucao .devolucao-dados-pacote b{font-size:4mm;line-height:1.05}
+.ag-devolucao .devolucao-dados-pacote span{font-size:2.5mm;line-height:1.15}
+.ag-devolucao .devolucao-campos{min-height:0;flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.ag-devolucao .campo{min-height:9mm;display:grid;grid-template-columns:10mm minmax(0,1fr);align-items:center;gap:1.5mm;padding:1mm 0;border-bottom:.6mm solid #111;overflow-wrap:anywhere}
+.ag-devolucao .campo-icone{display:flex;align-items:center;justify-content:center}
+.ag-devolucao .campo-icone svg{width:7mm;height:7mm;stroke-width:2.6}
+.ag-devolucao .campo-conteudo{min-width:0;display:flex;flex-direction:column;gap:.5mm}
+.ag-devolucao .campo b{display:block;font-size:2.6mm;line-height:1;font-weight:950;text-transform:uppercase}
+.ag-devolucao .campo-valor{display:block;font-size:3mm;line-height:1.05;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+.ag-devolucao .campo-endereco{min-height:12mm}
+.ag-devolucao .campo-observacao{min-height:15mm;align-items:start;padding-top:1.5mm}
+.ag-devolucao .campo-observacao .campo-icone{padding-top:.5mm}
+.ag-devolucao .devolucao-rodape{height:10mm;flex:0 0 10mm;display:flex;align-items:center;justify-content:center;gap:2mm;padding:1mm 2mm;border-radius:3mm;background:#111;color:#fff}
+.ag-devolucao .devolucao-rodape span{font-size:5mm;line-height:1;font-weight:900;font-style:italic;white-space:nowrap}
+.ag-devolucao .devolucao-rodape i{width:1.6mm;height:8mm;background:#fff;transform:skew(-25deg)}
 .ag-previa{display:flex;gap:12px;flex-wrap:wrap}.ag-previa>.ag-etiqueta{zoom:.7;border:1px solid #d7dce4}
 .ag-impressao{display:none}
 @media print{

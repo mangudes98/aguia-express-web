@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { Building2, FileText, Package, RotateCcw, Tag, UserRound } from "lucide-react";
 import modelo from "../../assets/package_label_template.png";
 
 export type DadosEtiqueta = {
@@ -52,25 +53,49 @@ export type DadosDevolucao = {
   observacao: string;
 };
 
+const tamanhoValorEtiqueta = (valor: ReactNode, base = 3) => {
+  const tamanho = String(valor ?? "").length;
+  const escala = Math.sqrt(58 / Math.max(58, tamanho));
+  return `${Math.max(1.8, Math.min(base, base * escala))}mm`;
+};
+
 export function EtiquetaDevolucao({ d }: { d: DadosDevolucao }) {
-  const campo = (rotulo: string, texto: ReactNode) => (
-    <div className="campo"><b>{rotulo}</b>{texto || "—"}</div>
+  const campo = (rotulo: string, texto: ReactNode, icon: ReactNode, classe: string) => (
+    <div className={`campo ${classe}`}>
+      <span className="campo-icone" aria-hidden="true">{icon}</span>
+      <div className="campo-conteudo">
+        <b>{rotulo}</b>
+        <span className="campo-valor" style={{ fontSize: tamanhoValorEtiqueta(texto) }}>{texto || "—"}</span>
+      </div>
+    </div>
   );
   return (
     <div className="ag-etiqueta ag-devolucao">
-      <div className="titulo">DEVOLUÇÃO</div>
-      <div className="empresa">{d.empresa}</div>
-      <div className="qr-dev">
-        <QRCodeSVG value={d.codigo} size={170} level="M" style={{ width: "42mm", height: "42mm" }} />
-        {d.codigo}
+      <header className="devolucao-topo">
+        <span className="devolucao-simbolo" aria-hidden="true">
+          <RotateCcw />
+          <Package />
+        </span>
+        <div className="devolucao-titulos">
+          <strong>DEVOLUÇÃO</strong>
+          <span>SETOR DE DEVOLUÇÃO</span>
+        </div>
+      </header>
+      <div className="devolucao-identificacao">
+        <QRCodeSVG value={d.codigo} size={120} level="M" />
+        <div className="devolucao-dados-pacote">
+          <b style={{ fontSize: tamanhoValorEtiqueta(d.codigo, 4) }}>{d.codigo}</b>
+          <span>{d.local} · {d.data}</span>
+        </div>
       </div>
-      {campo("Tipo", d.tipo)}
-      {campo("Devolvido", `${d.local} · ${d.data}`)}
-      {campo("Registrado por", d.recebidoPor)}
-      {campo("Destinatário", d.destinatario)}
-      {campo("Endereço da empresa", d.endereco)}
-      {campo("Observação", d.observacao)}
-      <div style={{ marginTop: "auto", textAlign: "center", fontWeight: 900 }}>ÁGUIA EXPRESS</div>
+      <div className="devolucao-campos">
+        {campo("Tipo", d.tipo, <Tag />, "campo-tipo")}
+        {campo("Registrado por", d.recebidoPor, <UserRound />, "campo-registrado")}
+        {campo("Destinatário", d.destinatario || d.empresa, <Package />, "campo-destinatario")}
+        {campo("Endereço", d.endereco, <Building2 />, "campo-endereco")}
+        {campo("Observação", d.observacao, <FileText />, "campo-observacao")}
+      </div>
+      <footer className="devolucao-rodape"><span>ÁGUIA ENVIOS</span><i /><i /></footer>
     </div>
   );
 }

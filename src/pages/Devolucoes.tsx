@@ -95,7 +95,7 @@ function dadosEtiqueta(p: Registro, c: Cadastros): DadosDevolucao {
     data: dataHora(p.dataDevolucao ?? p.data),
     recebidoPor: c.nomeDe(p.usuarioAcao || p.nomeDevolvedor),
     endereco: c.enderecoEmpresaDe(p),
-    destinatario: "Setor de devolução",
+    destinatario: c.empresaDe(p),
     observacao: String(p.observacao || ""),
   };
 }
@@ -290,7 +290,7 @@ export default function Devolucoes() {
         )}
         {aba === "BASE" && selecionados.length > 0 && selecaoSemEndereco.length === 0 && (
           <div className="devolucoes-confirmacao-endereco">
-            As etiquetas usarão o endereço cadastrado de cada empresa e terão “Setor de devolução” como destinatário.
+            As etiquetas usarão o endereço cadastrado e o nome da empresa como destinatário.
           </div>
         )}
         <div className="ag-linha devolucoes-filtros" style={{ marginBottom: 12 }}>

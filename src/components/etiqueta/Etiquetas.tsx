@@ -68,7 +68,7 @@ export function EtiquetaDevolucao({ d }: { d: DadosDevolucao }) {
       {campo("Devolvido", `${d.local} · ${d.data}`)}
       {campo("Registrado por", d.recebidoPor)}
       {campo("Destinatário", d.destinatario)}
-      {campo("Endereço", d.endereco)}
+      {campo("Endereço da empresa", d.endereco)}
       {campo("Observação", d.observacao)}
       <div style={{ marginTop: "auto", textAlign: "center", fontWeight: 900 }}>ÁGUIA EXPRESS</div>
     </div>

@@ -1,7 +1,7 @@
 // Setor de Devolução da base: recebe devoluções com as mesmas regras do app.
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
-  arrayUnion, collection, doc, getDoc, increment, onSnapshot, query, runTransaction, Timestamp, updateDoc, where,
+  arrayUnion, collection, doc, increment, onSnapshot, query, runTransaction, Timestamp, updateDoc, where,
 } from "firebase/firestore";
 import { Download, Printer } from "lucide-react";
 import { db } from "../services/firebase/firebase";
@@ -94,8 +94,8 @@ function dadosEtiqueta(p: Registro, c: Cadastros): DadosDevolucao {
     local: p.localDevolucao === "CLIENTE" ? "No cliente" : "Na base",
     data: dataHora(p.dataDevolucao ?? p.data),
     recebidoPor: c.nomeDe(p.usuarioAcao || p.nomeDevolvedor),
-    endereco: enderecoDe(p),
-    destinatario: String(p.nomeRecebedor || p.destinatario || p.nome || ""),
+    endereco: c.enderecoEmpresaDe(p),
+    destinatario: "Setor de devolução",
     observacao: String(p.observacao || ""),
   };
 }
@@ -125,7 +125,13 @@ export default function Devolucoes() {
   const [fotos, setFotos] = useState<File[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; erro?: boolean } | null>(null);
-  const [ultimo, setUltimo] = useState<Registro | null>(null);
+  const codigoInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (pacote || local !== "BASE") return;
+    const foco = window.setTimeout(() => codigoInput.current?.focus(), 80);
+    return () => window.clearTimeout(foco);
+  }, [local, pacote]);
 
   useEffect(() => {
     const falha = () => setErroLista("Não foi possível carregar as devoluções. Confira seu acesso.");
@@ -158,14 +164,15 @@ export default function Devolucoes() {
       return !texto || semAcento([p.codigo, p.id, cadastros.empresaDe(p), quem(p), cadastros.nomeDe(p.usuarioAnterior), p.nome, enderecoDe(p)].join(" ")).includes(texto);
     })
     .sort((a, b) => (dataDe(b)?.getTime() ?? 0) - (dataDe(a)?.getTime() ?? 0));
-  const selecionados = lista.filter((p) => marcados.has(p.id));
+  const selecionados = aba === "BASE" ? lista.filter((p) => marcados.has(p.id)) : [];
+  const selecaoSemEndereco = selecionados.filter((p) => !cadastros.enderecoEmpresaDe(p));
 
   function trocarAba(a: Aba) { setAba(a); setEmpresa(""); setMarcados(new Set()); }
 
   async function localizar(e: FormEvent) {
     e.preventDefault();
     if (!codigo.trim()) return;
-    setOcupado(true); setAviso(null); setPacote(null); setUltimo(null);
+    setOcupado(true); setAviso(null); setPacote(null);
     try {
       const p = await buscarPacote(codigo);
       if (!p) setAviso({ texto: "Código não encontrado no sistema.", erro: true });
@@ -188,8 +195,6 @@ export default function Devolucoes() {
     setOcupado(true); setAviso(null);
     try {
       const msg = await registrarDevolucao({ pacote, local, nome, observacao, fotos, email: perfil.email });
-      const salvo = await getDoc(doc(db, "controle_codigos", pacote.id));
-      setUltimo({ id: salvo.id, ...salvo.data() });
       setAviso({ texto: msg });
       setPacote(null);
       trocarAba(local);
@@ -201,25 +206,30 @@ export default function Devolucoes() {
   const etiquetas = (l: Registro[]) => imprimir(l.map((p) => <EtiquetaDevolucao key={p.id} d={dadosEtiqueta(p, cadastros)} />));
 
   return (
-    <div className="ag">
-      <div><h1>Devoluções</h1><p>Recebimento na base e histórico de pacotes devolvidos.</p></div>
+    <div className="ag devolucoes-estacao">
+      <header className="devolucoes-cabecalho">
+        <div>
+          <span className="devolucoes-kicker">ÁGUIA EXPRESS · BASE</span>
+          <h1>Estação de devoluções</h1>
+          <p>Painel do setor. Os registros são atualizados automaticamente enquanto esta tela fica aberta.</p>
+        </div>
+        <span className="devolucoes-conexao"><i /> Sincronização automática</span>
+      </header>
 
-      <div className="ag-card">
-        <h3>Receber devolução</h3>
-        <form className="ag-linha" onSubmit={localizar}>
+      <div className="ag-card devolucoes-receber">
+        <div className="devolucoes-receber-titulo">
+          <div><h3>Receber pacote devolvido</h3><p>Bipe o código para registrar a chegada e anexar a foto.</p></div>
+          <span className="devolucoes-etapa">ETAPA 1 · RECEBIMENTO</span>
+        </div>
+        <form className="ag-linha devolucoes-leitor" onSubmit={localizar}>
           <select value={local} onChange={(e) => { setLocal(e.target.value as "BASE" | "CLIENTE"); setPacote(null); }}>
             <option value="BASE">Na base</option>
             {podeCliente && <option value="CLIENTE">No cliente</option>}
           </select>
-          <input autoFocus style={{ flex: 1, minWidth: 220 }} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Bipe ou digite o código do pacote" />
+          <input ref={codigoInput} autoFocus style={{ flex: 1, minWidth: 220 }} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Bipe ou digite o código do pacote" aria-label="Código do pacote devolvido" />
           <button className="ag-btn primario" disabled={ocupado}>Localizar</button>
         </form>
         {aviso && <div className={`ag-aviso ${aviso.erro ? "erro" : ""}`} style={{ marginTop: 10 }}>{aviso.texto}</div>}
-        {ultimo && (
-          <button className="ag-btn" style={{ marginTop: 10 }} onClick={() => etiquetas([ultimo])}>
-            <Printer size={15} /> Imprimir etiqueta de {String(ultimo.codigo || ultimo.id)}
-          </button>
-        )}
         {pacote && (
           <div className="ag-secao" style={{ marginTop: 12 }}>
             <div className="ag-linha">
@@ -253,7 +263,37 @@ export default function Devolucoes() {
       </div>
 
       <div className="ag-card">
-        <div className="ag-linha" style={{ marginBottom: 12 }}>
+        {aba === "BASE" && (
+          <div className="devolucoes-retorno">
+            <div>
+              <span className="devolucoes-etapa">ETAPA 2 · RETORNO AO CLIENTE</span>
+              <h3>Preparar pacotes para voltar ao cliente</h3>
+              <p>Marque somente os pacotes que o entregador levará da base ao setor de devolução da empresa.</p>
+            </div>
+            <button
+              className="ag-btn primario"
+              disabled={!selecionados.length || selecaoSemEndereco.length > 0}
+              onClick={() => etiquetas(selecionados)}
+              title={selecaoSemEndereco.length ? "Confira o endereço cadastrado da empresa antes de imprimir." : undefined}
+            >
+              <Printer size={16} /> Imprimir retorno ao cliente ({selecionados.length})
+            </button>
+          </div>
+        )}
+        {aba === "BASE" && selecaoSemEndereco.length > 0 && (
+          <div className="ag-aviso erro devolucoes-alerta-endereco">
+            {selecaoSemEndereco.length === 1
+              ? `O pacote ${String(selecaoSemEndereco[0].codigo || selecaoSemEndereco[0].id)} está sem endereço cadastrado na empresa vinculada.`
+              : `${selecaoSemEndereco.length} pacotes selecionados estão sem endereço cadastrado nas empresas vinculadas.`}
+            {" "}A impressão fica bloqueada até o endereço da empresa estar disponível.
+          </div>
+        )}
+        {aba === "BASE" && selecionados.length > 0 && selecaoSemEndereco.length === 0 && (
+          <div className="devolucoes-confirmacao-endereco">
+            As etiquetas usarão o endereço cadastrado de cada empresa e terão “Setor de devolução” como destinatário.
+          </div>
+        )}
+        <div className="ag-linha devolucoes-filtros" style={{ marginBottom: 12 }}>
           <input style={{ flex: 1, minWidth: 200 }} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar código, empresa, pessoa ou endereço" />
           <select value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
             <option value="">Todas as empresas</option>
@@ -261,11 +301,6 @@ export default function Devolucoes() {
           </select>
           <input type="date" value={de} onChange={(e) => setDe(e.target.value)} aria-label="Data inicial" />
           <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} aria-label="Data final" />
-          {aba !== "PENDENTE" && (
-            <button className="ag-btn" disabled={!selecionados.length} onClick={() => etiquetas(selecionados)}>
-              <Printer size={15} /> Etiquetas ({selecionados.length})
-            </button>
-          )}
           <button className="ag-btn" disabled={!lista.length} onClick={() => baixarCsv(`devolucoes_${aba.toLowerCase()}.csv`, [
             ["Código", "Empresa", "Tipo", "Data", aba === "PENDENTE" ? "Entregador" : "Registrado por", "Entregador anterior", "Endereço", "Observação"],
             ...lista.map((p) => [p.codigo || p.id, cadastros.empresaDe(p), p.tipo, dataHora(dataDe(p)), quem(p), p.usuarioAnterior ? cadastros.nomeDe(p.usuarioAnterior) : "", enderecoDe(p), p.observacao || p.motivo]),
@@ -279,7 +314,7 @@ export default function Devolucoes() {
           <div className="ag-scroll">
             <table className="ag-tabela">
               <thead><tr>
-                {aba !== "PENDENTE" && <th><input type="checkbox" checked={selecionados.length === lista.length}
+                {aba === "BASE" && <th><input type="checkbox" checked={lista.length > 0 && selecionados.length === lista.length}
                   onChange={(e) => setMarcados(new Set(e.target.checked ? lista.map((p) => p.id) : []))} aria-label="Selecionar todos" /></th>}
                 <th>Código</th><th>Empresa</th><th>Tipo</th><th>Data</th>
                 <th>{aba === "PENDENTE" ? "Entregador" : "Registrado por"}</th><th>{aba === "PENDENTE" ? "Situação / prazo" : "Endereço"}</th><th></th>
@@ -287,7 +322,7 @@ export default function Devolucoes() {
               <tbody>
                 {lista.map((p) => (
                   <tr key={p.id}>
-                    {aba !== "PENDENTE" && <td><input type="checkbox" checked={marcados.has(p.id)} onChange={() => setMarcados((s) => {
+                    {aba === "BASE" && <td><input type="checkbox" checked={marcados.has(p.id)} onChange={() => setMarcados((s) => {
                       const n = new Set(s); n.has(p.id) ? n.delete(p.id) : n.add(p.id); return n;
                     })} aria-label={`Selecionar ${p.codigo || p.id}`} /></td>}
                     <td><strong>{String(p.codigo || p.id)}</strong></td>
@@ -298,10 +333,9 @@ export default function Devolucoes() {
                     <td>{aba === "PENDENTE"
                       ? <>{p.status === "ANALISE" ? "Em análise" : (paraData(p.prazo)?.getTime() ?? Infinity) <= Date.now() ? "Prazo vencido" : "Aguardando devolução"}<br />{dataHora(p.prazo)}</>
                       : enderecoDe(p) || "—"}</td>
-                    <td><div className="ag-linha">
+                    <td>
                       <button className="ag-btn" onClick={() => setDetalhe(p)}>Ver</button>
-                      {aba !== "PENDENTE" && <button className="ag-btn" onClick={() => etiquetas([p])} aria-label="Imprimir etiqueta"><Printer size={14} /></button>}
-                    </div></td>
+                    </td>
                   </tr>
                 ))}
               </tbody>

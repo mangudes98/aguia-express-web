@@ -57,6 +57,8 @@ export async function buscarPacote(entrada: string): Promise<Registro | null> {
 export type Cadastros = {
   /** Identifica a empresa/cliente dono do pacote. */
   empresaDe: (pacote: Record<string, any>) => string;
+  /** Endereço cadastrado da empresa vinculada à pasta de Coleta. */
+  enderecoEmpresaDe: (pacote: Record<string, any>) => string;
   nomeDe: (email: unknown) => string;
 };
 
@@ -90,14 +92,47 @@ export function useCadastros(): Cadastros {
     return () => { ativo = false; };
   }, []);
 
+  function empresaVinculada(p: Record<string, any>) {
+    const pastaId = String(p.pastaColeta || p.empresa || p.pasta || p.coleta || "").trim();
+    const pasta = dados.pastas.get(pastaId);
+    const empresaId = String(p.empresaId || pasta?.empresaId || p.empresa || "").trim();
+    let empresa = empresaId ? dados.empresas.get(empresaId) : undefined;
+
+    if (!empresa && pastaId) {
+      const vinculadas = [...dados.empresas.values()].filter((item) =>
+        Array.isArray(item.pastas) && item.pastas.map(String).includes(pastaId),
+      );
+      if (vinculadas.length === 1) empresa = vinculadas[0];
+    }
+
+    return { empresa, pasta };
+  }
+
   return {
     empresaDe(p) {
-      const chave = String(p.pastaColeta || p.empresa || "").trim();
-      const pasta = dados.pastas.get(chave) ?? dados.pastas.get(String(p.empresa ?? ""));
-      const empresa = dados.empresas.get(String(pasta?.empresaId ?? p.empresaId ?? p.empresa ?? ""));
+      const { empresa, pasta } = empresaVinculada(p);
       return String(
         empresa?.nome || pasta?.empresaNome || pasta?.nomeEmpresa || pasta?.nome || p.empresaNome || p.empresa || "Sem empresa",
       );
+    },
+    enderecoEmpresaDe(p) {
+      const pastaId = String(p.pastaColeta || p.empresa || p.pasta || p.coleta || "").trim();
+      const { empresa } = empresaVinculada(p);
+      if (!empresa) return "";
+
+      const rua = String(empresa.rua || "").trim();
+      const numero = String(empresa.numero || "").trim();
+      const bairro = String(empresa.bairro || "").trim();
+      let cep = String(empresa.cep || "").trim();
+      const digitosCep = cep.replace(/\D/g, "");
+      if (digitosCep.length === 8) cep = `${digitosCep.slice(0, 5)}-${digitosCep.slice(5)}`;
+
+      return [
+        rua,
+        numero ? `Nº ${numero}` : "",
+        bairro,
+        cep ? `CEP ${cep}` : "",
+      ].filter(Boolean).join(" · ");
     },
     nomeDe(email) {
       const e = String(email ?? "").trim().toLowerCase();

@@ -45,8 +45,6 @@ export type DadosDevolucao = {
   codigo: string;
   empresa: string;
   tipo: string;
-  local: string;
-  data: string;
   recebidoPor: string;
   endereco: string;
   destinatario: string;
@@ -82,10 +80,9 @@ export function EtiquetaDevolucao({ d }: { d: DadosDevolucao }) {
         </div>
       </header>
       <div className="devolucao-identificacao">
-        <QRCodeSVG value={d.codigo} size={120} level="M" />
+        <QRCodeSVG value={d.codigo} size={160} level="M" />
         <div className="devolucao-dados-pacote">
           <b style={{ fontSize: tamanhoValorEtiqueta(d.codigo, 4) }}>{d.codigo}</b>
-          <span>{d.local} · {d.data}</span>
         </div>
       </div>
       <div className="devolucao-campos">

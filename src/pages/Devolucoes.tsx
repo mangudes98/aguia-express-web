@@ -91,8 +91,6 @@ function dadosEtiqueta(p: Registro, c: Cadastros): DadosDevolucao {
     codigo: String(p.codigo || p.id),
     empresa: c.empresaDe(p),
     tipo: String(p.tipo || "—").replace(/_/g, " "),
-    local: p.localDevolucao === "CLIENTE" ? "No cliente" : "Na base",
-    data: dataHora(p.dataDevolucao ?? p.data),
     recebidoPor: c.nomeDe(p.usuarioAcao || p.nomeDevolvedor),
     endereco: c.enderecoEmpresaDe(p),
     destinatario: c.empresaDe(p),

@@ -162,7 +162,11 @@ export default function UsuarioForm({ usuarioId, onClose }: { usuarioId: string 
         // Como no app: só o ADM altera permissões.
         mapa = editando ? (original.permissoes ?? {}) : papel === "empresa" ? { pacotes: true, dashboard: true } : {};
       } else if (papel === "admin") mapa = {};
-      else if (papel === "entregador") mapa = { coleta: permissoes.coleta === true, devolucao: permissoes.devolucao === true };
+      else if (papel === "entregador") mapa = {
+        coleta: permissoes.coleta === true,
+        devolucao: permissoes.devolucao === true,
+        recebimento: permissoes.recebimento === true,
+      };
       else if (papel === "operador") mapa = permissoesParaSalvar(permissoes);
       else {
         const base = (original.permissoes ?? {}) as Permissoes;
@@ -308,7 +312,11 @@ export default function UsuarioForm({ usuarioId, onClose }: { usuarioId: string 
               <h3>Permissões no aplicativo</h3>
               {!admin && <p>Somente um administrador altera permissões.</p>}
               {papel === "entregador" ? (
-                <div className="ag-linha">{marcar("coleta", "Coleta")}{marcar("devolucao", "Devolução")}</div>
+                <div className="ag-linha">
+                  {marcar("coleta", "Coleta")}
+                  {marcar("devolucao", "Devolução")}
+                  {marcar("recebimento", "Recebimento")}
+                </div>
               ) : (
                 <div className="ag-grid">
                   {Object.entries(GRUPOS_PERMISSAO).map(([grupo, itens]) => (

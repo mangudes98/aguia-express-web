@@ -37,6 +37,7 @@ import {
 import { QRCodeSVG } from "qrcode.react";
 
 import PageHeader from "../components/ui/PageHeader";
+import Barcode128 from "../components/ui/Barcode128";
 import StatusBadge from "../components/ui/StatusBadge";
 import {
   listarPacotes,
@@ -1259,6 +1260,7 @@ export default function Operacao() {
     useState<Visualizacao>("QR");
 
   const [indiceQr, setIndiceQr] = useState(0);
+  const [formatoCodigo, setFormatoCodigo] = useState<"QR" | "BARRAS">("QR");
   const [trocaAutomaticaQr, setTrocaAutomaticaQr] =
     useState(false);
   const [intervaloTrocaQr, setIntervaloTrocaQr] =
@@ -2490,8 +2492,9 @@ export default function Operacao() {
 
                   <div
                     style={{
-                      display: "flex",
-                      justifyContent: "center",
+                      display: "grid",
+                      justifyItems: "center",
+                      gap: 12,
                       margin: "18px 0",
                       padding: 12,
                       borderRadius: 14,
@@ -2508,14 +2511,53 @@ export default function Operacao() {
                           : "2px solid transparent",
                     }}
                   >
-                    <QRCodeSVG
-                      value={valorQr(pacoteQr)}
-                      size={250}
-                      level="H"
-                      includeMargin
-                      bgColor="#fff"
-                      fgColor="#111827"
-                    />
+                    <div
+                      role="group"
+                      aria-label="Formato do código do pacote"
+                      style={{
+                        display: "inline-flex",
+                        gap: 4,
+                        padding: 4,
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 11,
+                        background: "#f8fafc",
+                      }}
+                    >
+                      {(["QR", "BARRAS"] as const).map((formato) => {
+                        const ativo = formatoCodigo === formato;
+                        return (
+                          <button
+                            key={formato}
+                            type="button"
+                            data-testid={`button-code-format-${formato.toLowerCase()}`}
+                            aria-pressed={ativo}
+                            onClick={() => setFormatoCodigo(formato)}
+                            style={{
+                              ...botao,
+                              minHeight: 38,
+                              padding: "8px 13px",
+                              border: "1px solid transparent",
+                              background: ativo ? "#c9a227" : "transparent",
+                              color: ativo ? "#111827" : "#475569",
+                            }}
+                          >
+                            {formato === "QR" ? "QR ORIGINAL" : "CÓDIGO DE BARRAS"}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {formatoCodigo === "QR" ? (
+                      <QRCodeSVG
+                        value={valorQr(pacoteQr)}
+                        size={250}
+                        level="H"
+                        includeMargin
+                        bgColor="#fff"
+                        fgColor="#111827"
+                      />
+                    ) : (
+                      <Barcode128 value={codigoPacote(pacoteQr)} height={128} />
+                    )}
                   </div>
 
                   <div

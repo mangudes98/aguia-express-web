@@ -49,6 +49,7 @@ function normalizar(id: string, data: Record<string, any>): Pacote {
     codigo: String(data.codigo ?? id),
     confirmado: Boolean(data.confirmado),
     data: data.data,
+    dataHora: data.dataHora,
     dataDevolucao: data.dataDevolucao,
     documentoRecebedor: String(data.documentoRecebedor ?? ""),
     empresa: String(data.empresa ?? ""),
@@ -57,7 +58,11 @@ function normalizar(id: string, data: Record<string, any>): Pacote {
     fotos: Array.isArray(data.fotos) ? data.fotos.map(String) : [],
     usuarioNome: String(data.usuarioNome ?? ""),
     bairro:String(data.bairro ?? ""), cidade:String(data.cidade ?? ""), cep:String(data.cep ?? ""), rua:String(data.rua ?? ""), numero:String(data.numero ?? ""), pastaColeta:String(data.pastaColeta ?? ""),
-    historico: Array.isArray(data.historico) ? data.historico : [],
+    historico: Array.isArray(data.historico)
+      ? data.historico
+      : data.historico && typeof data.historico === "object"
+        ? Object.values(data.historico)
+        : [],
     nomeRecebedor: String(data.nomeRecebedor ?? ""),
     observacao: String(data.observacao ?? ""),
     raw: String(data.raw ?? ""),
@@ -112,6 +117,31 @@ export function timestampMs(value: unknown): number {
   if (value instanceof Date) return value.getTime();
   const parsed = new Date(String(value)).getTime();
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function timestampDoStatusMs(
+  pacote: Pick<Pacote, "historico" | "dataHora">,
+  status: string
+): number {
+  const target = status.trim().toUpperCase();
+  let latest = 0;
+  for (const event of pacote.historico || []) {
+    if (
+      String(event?.status || "")
+        .trim()
+        .toUpperCase() !== target
+    ) {
+      continue;
+    }
+    const record = event as unknown as Record<string, unknown>;
+    latest = Math.max(
+      latest,
+      timestampMs(
+        record.dataHora ?? record.data ?? record.timestamp
+      )
+    );
+  }
+  return latest || timestampMs(pacote.dataHora);
 }
 
 export function formatarData(value: unknown): string {

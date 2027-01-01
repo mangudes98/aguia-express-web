@@ -41,6 +41,7 @@ import StatusBadge from "../components/ui/StatusBadge";
 import {
   listarPacotes,
   nomeTipo,
+  timestampDoStatusMs,
   timestampMs,
 } from "../services/pacotes";
 import { auth, db } from "../services/firebase/firebase";
@@ -1398,12 +1399,16 @@ export default function Operacao() {
     ).getTime();
 
     return items.filter((p) => {
-      const data = timestampMs(
-        p.dataHoraBaixa ||
-          p.dataHora ||
-          p.data ||
-          p.createdAt
-      );
+      const data =
+        p.status === "RECEBIDO"
+          ? timestampDoStatusMs(p, "RECEBIDO") ||
+            timestampMs(p.dataHora || p.data || p.createdAt)
+          : timestampMs(
+              p.dataHoraBaixa ||
+                p.dataHora ||
+                p.data ||
+                p.createdAt
+            );
 
       if (
         Number.isFinite(data) &&

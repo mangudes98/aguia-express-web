@@ -11,11 +11,17 @@ import {
   RotateCcw,
   RefreshCw,
   LockKeyhole,
+  PackageCheck,
 } from "lucide-react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 
 import PageHeader from "../components/ui/PageHeader";
-import { listarPacotes, nomeTipo, timestampMs } from "../services/pacotes";
+import {
+  listarPacotes,
+  nomeTipo,
+  timestampDoStatusMs,
+  timestampMs,
+} from "../services/pacotes";
 import { Pacote, StatusPacote } from "../types";
 import { auth, db } from "../services/firebase/firebase";
 
@@ -480,6 +486,18 @@ export default function Dashboard() {
     });
   }, [all, ini, fim]);
 
+  const receivedCount = useMemo(() => {
+    const inicio = new Date(`${ini}T00:00:00`).getTime();
+    const final = new Date(`${fim}T23:59:59.999`).getTime();
+    return all.filter((p) => {
+      if (p.status !== "RECEBIDO") return false;
+      const dataRecebimento =
+        timestampDoStatusMs(p, "RECEBIDO") ||
+        timestampMs(p.dataHora || p.data);
+      return dataRecebimento >= inicio && dataRecebimento <= final;
+    }).length;
+  }, [all, ini, fim]);
+
   const coletadosPorTransportadora = useMemo(() => {
     const inicio = new Date(`${ini}T00:00:00`);
     const final = new Date(`${fim}T23:59:59.999`);
@@ -547,12 +565,15 @@ export default function Dashboard() {
   }, [all, empresas, coletas, ini, fim]);
 
   const count = (status: StatusPacote) =>
-    pacotes.filter(p => p.status === status).length;
+    status === "RECEBIDO"
+      ? receivedCount
+      : pacotes.filter(p => p.status === status).length;
 
   const total = pacotes.length;
 
   const cards = [
     ["Pacotes", total, Package, "blue"],
+    ["Recebidos", count("RECEBIDO"), PackageCheck, "teal"],
     ["Entregues", count("ENTREGUE"), CheckCircle2, "green"],
     ["Em rota", count("ROTA"), Route, "orange"],
     ["Ausentes", count("AUSENTE"), AlertTriangle, "red"],
@@ -910,6 +931,11 @@ export default function Dashboard() {
           </div>
 
           {[
+            [
+              "Recebidos",
+              count("RECEBIDO"),
+              "teal",
+            ],
             [
               "Entregues",
               count("ENTREGUE"),

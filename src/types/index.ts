@@ -15,6 +15,7 @@ export interface Pacote {
   codigo: string;
   confirmado?: boolean;
   data?: unknown;
+  dataHora?: unknown;
   dataDevolucao?: unknown;
   documentoRecebedor?: string;
   empresa?: string;

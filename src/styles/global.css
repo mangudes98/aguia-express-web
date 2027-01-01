@@ -35,3 +35,6 @@
 
 /* MAPA: ícones iguais aos arquivos personalizados do app/web */
 .map-custom-pin{filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}.map-legend-pin{width:26px;height:26px;object-fit:contain;vertical-align:middle;margin-right:7px}.map-legend span{display:flex;align-items:center;gap:3px}
+.stat-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.stat-icon.teal{background:#e6f5f3;color:#0f766e}.bar.teal{background:#0f766e}
+@media(max-width:1250px){.stat-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr)}}

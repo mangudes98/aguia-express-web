@@ -760,6 +760,12 @@ export default function AppLayout() {
 
         @media (max-width: 900px) {
 
+          .main-area,
+          .sidebar.collapsed ~ .main-area {
+            width: 100%;
+            margin-left: 0;
+          }
+
           .sidebar {
             width: 260px;
 
@@ -882,12 +888,19 @@ export default function AppLayout() {
         @media (max-width: 600px) {
 
           .topbar {
+            height: 68px;
             padding:
-              0 15px;
+              0 12px;
+            gap: 9px;
+          }
+
+          .topbar-title {
+            flex: 1 1 0;
           }
 
           .topbar-title-main b {
             font-size: 12px;
+            white-space: normal;
           }
 
           .online-status {
@@ -908,7 +921,7 @@ export default function AppLayout() {
           }
 
           .content {
-            padding: 17px;
+            padding: 15px;
           }
         }
       `}</style>

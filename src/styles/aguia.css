@@ -114,3 +114,38 @@
   body:not(.ag-imprimindo) .ag-fundo{position:absolute;inset:0 0 auto 0;overflow:visible;background:#fff;padding:0}
   body:not(.ag-imprimindo) .ag-fundo button,body:not(.ag-imprimindo) .ag-fundo .ag-fotos{display:none!important}
 }
+
+/* Dense workflows: keep controls usable while preserving table data via local scroll. */
+.ag,.ag-card,.ag-secao,.ag-modal{min-width:0;max-width:100%}
+.ag-linha{min-width:0}
+.ag-linha>*{min-width:0;max-width:100%}
+.ag-campo{min-width:0}
+.ag-campo input,.ag-campo select,.ag-campo textarea{width:100%}
+.ag-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.ag-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ag-tabela{min-width:760px}
+.ag-dl dd{overflow-wrap:anywhere}
+.ag-modal{width:100%;max-height:calc(100dvh - 48px);overflow:auto}
+.devolucoes-filtros>*{min-width:0}
+
+@media(max-width:720px){
+  .devolucoes-cabecalho,.devolucoes-retorno{align-items:flex-start;flex-direction:column}
+  .devolucoes-receber-titulo{flex-wrap:wrap}
+  .devolucoes-receber-titulo>*{min-width:0}
+  .devolucoes-leitor>*{width:100%;min-width:0!important;flex:1 1 100%}
+  .devolucoes-filtros>*{width:100%;flex:1 1 100%}
+}
+@media(max-width:480px){
+  .ag{gap:11px}
+  .ag-card{padding:12px}
+  .ag-kpi{padding:10px}
+  .ag-kpi b{font-size:21px}
+  .ag-linha{gap:7px}
+  .ag-linha>.ag-btn{flex:1 1 auto;justify-content:center}
+  .ag-fundo{padding:8px}
+  .ag-modal{padding:12px;gap:11px;max-height:calc(100dvh - 16px)}
+  .ag-modal>.ag-linha{align-items:flex-start}
+  .devolucoes-cabecalho{padding:13px}
+  .devolucoes-cabecalho h1{font-size:21px}
+  .devolucoes-conexao{max-width:100%}
+}

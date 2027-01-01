@@ -38,3 +38,126 @@
 .stat-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.stat-icon.teal{background:#e6f5f3;color:#0f766e}.bar.teal{background:#0f766e}
 @media(max-width:1250px){.stat-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Responsive pass — shared layouts and dense operational screens. */
+html,body,#root{width:100%;max-width:100%;min-width:320px}
+body{overflow-x:hidden}
+.app-shell,.main-area,.content,.content>*,.content section,.content article{min-width:0;max-width:100%}
+.main-area{overflow-x:hidden}
+.content{width:100%;overflow-x:hidden}
+.content img,.content video,.content canvas,.content svg{max-width:100%}
+.content input,.content select,.content textarea{max-width:100%;min-width:0}
+.page-header,.card-title,.devolucoes-cabecalho,.devolucoes-receber-titulo{min-width:0;flex-wrap:wrap}
+.page-header>*,.card-title>*,.topbar-title,.topbar-title-main{min-width:0}
+.page-header h1,.detail-row b,.simple-row>*{overflow-wrap:anywhere}
+.page-header .header-actions,.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.filters,.finance-toolbar,.premium-filter,.premium-filters{flex-wrap:wrap;min-width:0}
+.filters>* ,.finance-toolbar>* ,.premium-filter>* ,.premium-filters>*{min-width:0}
+.stat-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.grid-2,.detail-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.grid-2>* ,.detail-grid>*{min-width:0}
+.card,.stat-card,.ag-card,.ag-secao,.modal,.ag-modal{min-width:0;max-width:100%}
+.table-scroll,.table-wrap,.ag-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-scroll table,.table-wrap table{min-width:650px}
+.ag-scroll .ag-tabela{min-width:760px}
+.action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.form-grid,.settings{min-width:0}
+.modal-backdrop,.ag-fundo{align-items:start;overflow:auto}
+.modal,.ag-modal{max-height:calc(100dvh - 40px);overflow:auto}
+.map-toolbar,.map-summary,.map-layout,.map-users-panel,.map-card{min-width:0;max-width:100%}
+.map-layout{grid-template-columns:minmax(210px,260px) minmax(0,1fr)}
+.map-card{overflow:hidden}
+.ag-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.ag-linha>*{min-width:0;max-width:100%}
+.ae-rastreio-form,.busca-linha{min-width:0}
+.ae-rastreio-input,.input-rastreio{min-width:0}
+.ae-rastreio-input input,.input-rastreio input{min-width:0}
+.site,.ae-site,.rastreamento-site{max-width:100%;overflow-x:hidden}
+.ae-wrap,.rastreamento-wrapper{min-width:0;max-width:100%}
+.login-screen{flex-wrap:wrap;min-width:0}
+.content [style*="minmax(300px"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important}
+
+@media(max-width:1100px){
+  .grid-2,.detail-grid{grid-template-columns:minmax(0,1fr)}
+  .stat-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+  .map-layout{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:900px){
+  .content{padding:20px}
+  .topbar{height:auto;min-height:68px;padding:10px 18px;gap:12px}
+  .topbar-title{flex:1}
+  .topbar-title-main{flex-wrap:wrap;gap:6px}
+  .content .page-header{align-items:flex-start}
+  .content .page-header .header-actions{width:100%}
+  .map-layout{height:auto;min-height:0}
+  .map-users-panel{max-height:220px}
+  .map-card{height:560px}
+  .premium-filter{align-items:flex-end}
+  .premium-filter>div{flex:1 1 100%}
+  .wa-chat,.wa-register{grid-template-columns:minmax(230px,34%) minmax(0,1fr)}
+  .content [style*="grid-template-columns"]{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))!important}
+}
+@media(max-width:680px){
+  .content{padding:15px}
+  .topbar{padding:9px 12px;gap:9px}
+  .mobile-menu{flex:0 0 38px;width:38px;height:38px;margin:0}
+  .topbar-title-main b{white-space:normal;line-height:1.2}
+  .topbar-title small{white-space:normal;line-height:1.3}
+  .top-user{gap:0}
+  .avatar{width:34px;height:34px;flex-basis:34px}
+  .page-header{gap:12px;margin-bottom:16px}
+  .page-header h1{font-size:22px;line-height:1.2}
+  .page-header .header-actions>*{flex:1 1 auto}
+  .card{padding:15px}
+  .card-title{align-items:flex-start}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .stat-card{padding:12px;min-height:102px}
+  .stat-card strong{font-size:21px}
+  .filters,.finance-toolbar{align-items:stretch}
+  .filters>* ,.finance-toolbar>*{width:100%}
+  .search{width:100%;min-width:0}
+  .search input{min-width:0}
+  .premium-filter label{flex:1 1 130px}
+  .premium-filter input{width:100%;min-width:0}
+  .action-grid{grid-template-columns:minmax(0,1fr)}
+  .detail-row{align-items:flex-start;gap:10px}
+  .detail-row>*{min-width:0;overflow-wrap:anywhere}
+  .ag-dl{grid-template-columns:minmax(0,1fr)}
+  .ag-fundo{padding:10px}
+  .ag-modal{padding:15px;max-height:calc(100dvh - 20px)}
+  .ag-modal>.ag-linha:first-child{align-items:flex-start}
+  .map-toolbar{align-items:stretch}
+  .map-toolbar select,.map-toolbar button{width:100%;min-width:0}
+  .map-summary{flex-wrap:wrap}
+  .map-summary>div{flex:1 1 105px;min-width:0}
+  .map-card{height: min(520px, 68dvh);min-height:360px}
+  .devolucoes-cabecalho{padding:15px}
+  .devolucoes-cabecalho h1{font-size:21px}
+  .devolucoes-leitor>*{flex:1 1 100%;width:100%}
+  .devolucoes-leitor input{min-width:0!important}
+  .devolucoes-filtros>*{flex:1 1 100%;width:100%}
+  .ae-rastreio-box{padding:16px}
+  .ae-rastreio-form,.busca-linha{flex-direction:column}
+  .ae-rastreio-submit,.btn-rastrear{width:100%;min-width:0}
+  .ae-status,.ae-comprovante-head{align-items:flex-start;flex-direction:column}
+  .ae-wrap{width:calc(100% - 24px)}
+  .content [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}
+  .content [style*="minmax(300px"]{grid-template-columns:minmax(0,1fr)!important}
+  .login-screen{min-height:100dvh;padding:16px}
+  .login-card{padding:22px;width:min(420px,100%)}
+  .site-header,.ae-nav{padding:0 12px;gap:8px}
+  .ae-nav{min-height:66px}
+}
+@media(max-width:380px){
+  .content{padding:11px}
+  .card{padding:12px}
+  .stat-grid{grid-template-columns:1fr}
+  .page-header .header-actions>*{width:100%}
+  .map-card{height:390px}
+  .modal-backdrop{padding:10px}
+  .modal{padding:15px;max-height:calc(100dvh - 20px)}
+}
+@media print{
+  html,body,#root{overflow:visible!important}
+  .content,.main-area{overflow:visible!important}
+}

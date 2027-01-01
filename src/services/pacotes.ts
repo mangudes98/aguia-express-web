@@ -16,6 +16,7 @@ const COLLECTION = "controle_codigos";
 const normalizarStatus = (value: unknown): StatusPacote => {
   const status = String(value ?? "").toUpperCase().trim();
   if (status === "COLETADO") return "COLETADO";
+  if (status === "RECEBIDO") return "RECEBIDO";
   if (status === "ROTA") return "ROTA";
   if (status === "ENTREGUE") return "ENTREGUE";
   if (status === "AUSENTE") return "AUSENTE";
@@ -132,6 +133,7 @@ export function nomeTipo(tipo: string): string {
 export function nomeStatus(status: StatusPacote): string {
   const map: Record<StatusPacote, string> = {
     COLETADO: "Coletado",
+    RECEBIDO: "Recebido",
     ROTA: "Em rota",
     ENTREGUE: "Entregue",
     AUSENTE: "Ausente",

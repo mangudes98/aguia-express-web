@@ -55,6 +55,7 @@ const LIMITE_PASTAS = 30;
 
 type Status =
   | "COLETADO"
+  | "RECEBIDO"
   | "ROTA"
   | "ENTREGUE"
   | "AUSENTE"
@@ -125,6 +126,7 @@ const STATUS: {
   color: string;
 }[] = [
   { key: "COLETADO", label: "Coletados", color: "#c9a227" },
+  { key: "RECEBIDO", label: "Recebidos", color: "#0f766e" },
   { key: "ROTA", label: "Em rota", color: "#2196f3" },
   { key: "ENTREGUE", label: "Entregues", color: "#22c55e" },
   { key: "AUSENTE", label: "Ausentes", color: "#f97316" },
@@ -155,6 +157,7 @@ function corStatus(status: string = "") {
   if (valor === "AUSENTE") return "#f97316";
   if (valor === "ROTA") return "#2196f3";
   if (valor === "COLETADO") return "#c9a227";
+  if (valor === "RECEBIDO") return "#0f766e";
   if (valor === "DEVOLVIDO") return "#6b7280";
 
   return "#94a3b8";
@@ -1842,6 +1845,7 @@ function PainelEmpresa({
       number
     > = {
       COLETADO: 0,
+      RECEBIDO: 0,
       ROTA: 0,
       ENTREGUE: 0,
       AUSENTE: 0,
@@ -3420,6 +3424,8 @@ function Comprovante({
   const statusColor =
     status === "ENTREGUE"
       ? "#16a34a"
+      : status === "RECEBIDO"
+        ? "#0f766e"
       : status === "AUSENTE"
         ? "#ea580c"
         : status === "ROTA"

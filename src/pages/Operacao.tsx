@@ -56,6 +56,7 @@ const STATUS_FILTRO: {
   color: string;
 }[] = [
   { status: "COLETADO", label: "COLETADO", color: "#c9a227" },
+  { status: "RECEBIDO", label: "RECEBIDO", color: "#0f766e" },
   { status: "ROTA", label: "ROTA", color: "#2196f3" },
   { status: "ENTREGUE", label: "ENTREGUE", color: "#16a34a" },
   { status: "AUSENTE", label: "AUSENTE", color: "#ef4444" },
@@ -287,6 +288,8 @@ function corStatus(status: string) {
     case "COLETADO":
     case "COLETA":
       return "#c9a227";
+    case "RECEBIDO":
+      return "#0f766e";
     default:
       return "#6b7280";
   }

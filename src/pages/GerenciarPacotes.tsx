@@ -96,6 +96,7 @@ function formatStatus(status: string) {
   const normalized = status.toUpperCase();
   if (normalized === "CANCELADO") return "CANCELADO";
   if (normalized === "COLETADO") return "COLETADO";
+  if (normalized === "RECEBIDO") return "RECEBIDO";
   if (normalized === "ROTA") return "EM ROTA";
   if (normalized === "AUSENTE") return "AUSENTE";
   if (normalized === "ENTREGUE") return "ENTREGUE";
@@ -440,7 +441,13 @@ export default function GerenciarPacotes() {
         return false;
       }
 
-      const allowedStatuses = ["COLETADO", "ROTA", "AUSENTE", "ENTREGUE"];
+      const allowedStatuses = [
+        "COLETADO",
+        "RECEBIDO",
+        "ROTA",
+        "AUSENTE",
+        "ENTREGUE",
+      ];
       if (
         !allowedStatuses.includes(status) &&
         !(allowCancelled && status === "CANCELADO")

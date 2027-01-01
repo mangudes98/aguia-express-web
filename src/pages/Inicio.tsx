@@ -98,6 +98,16 @@ function formatarData(data: any) {
 function statusInfo(status: string) {
   const s = status.toUpperCase();
 
+  if (s === "RECEBIDO") {
+    return {
+      titulo: "Pacote recebido na base",
+      descricao: "A conferência do pacote na base foi registrada.",
+      cor: "#0f766e",
+      fundo: "#f0fdfa",
+      borda: "#99f6e4",
+    };
+  }
+
   if (s === "ENTREGUE") {
     return {
       titulo: "Entrega realizada",

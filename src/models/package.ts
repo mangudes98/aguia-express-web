@@ -1,5 +1,6 @@
 export type PackageStatus =
   | 'COLETADO'
+  | 'RECEBIDO'
   | 'ROTA'
   | 'ENTREGUE'
   | 'AUSENTE'
